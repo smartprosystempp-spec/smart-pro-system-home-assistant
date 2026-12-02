@@ -1,3 +1,10 @@
+## 3.19.16 — Same look as Smart Pro System
+- Header like Smart Pro System 3.0.42: SP mark, title, bold installation ID next to the version, «← Εφαρμογές».
+- Status bar in two parts: «Απομακρυσμένη υποστήριξη» (Επιτρέπεται / Απαιτείται ενεργοποίηση / Δεν επιτρέπεται) | «Σύνδεση» (Ενεργή · αυτόματη επανασύνδεση, or the activation stage).
+- Greek customer texts: no «Managed authorization», «Customer Portal» or CPU architecture on the page. Step 2 points to «Ενεργοποίηση υποστήριξης» in the Smart Pro Portal folder.
+- Same colours and spacing as Smart Pro System. Activation steps, forms, CSP script hash and the hidden technician archive (7 clicks on the version) unchanged.
+- 3.19.16 added to the general first-enrollment versions so the existing enrollment path stays enabled.
+
 ## 3.19.15 — Home Assistant Apps Back Navigation Hotfix (9 Nov 2026)
 
 - Fixes the «← Στα πρόσθετα» action: it now uses Home Assistant 2026 Apps route `/config/apps/installed` instead of obsolete `/hassio/dashboard` (which returned 404).

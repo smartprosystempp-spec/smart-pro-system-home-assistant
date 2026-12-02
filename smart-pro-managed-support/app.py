@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.15")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.16")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
 BROKER_BASE = os.environ.get(
@@ -143,7 +143,7 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16")
 # Legacy pilots retain their prior 3.19.6 code paths even in a local test import.
 
 FIRST_SEED_PILOT_ARCH = "amd64"
@@ -6030,16 +6030,16 @@ def render_page(local_snapshot, notice="", notice_kind="info"):
     overall = local_allowed and server_allowed and identity is not None
 
     if overall:
-        badge_class, badge = "ok", "Managed authorization: ΕΠΙΤΡΕΠΕΤΑΙ"
+        badge_class, badge = "ok", "Επιτρέπεται"
         reason = "Η τοπική πολιτική και η εξουσιοδότηση του Broker συμφωνούν. Η Managed σύνδεση επιτρέπεται, ενώ η τεχνική πρόσβαση παραμένει ξεχωριστά κλειδωμένη."
     elif identity is None:
-        badge_class, badge = "warn", "Απαιτείται αρχική ενεργοποίηση"
+        badge_class, badge = "warn", "Απαιτείται ενεργοποίηση"
         reason = "Η εγκατάσταση δεν έχει ακόμη συνδεθεί. Ακολουθήστε τον οδηγό ενεργοποίησης παρακάτω."
     elif not local_allowed:
-        badge_class, badge = "bad", "Managed authorization: ΔΕΝ ΕΠΙΤΡΕΠΕΤΑΙ"
+        badge_class, badge = "bad", "Δεν επιτρέπεται"
         reason = local_snapshot.get("reason") or "Η τοπική πολιτική δεν επιτρέπει Managed Support."
     else:
-        badge_class, badge = "bad", "Managed authorization: ΔΕΝ ΕΠΙΤΡΕΠΕΤΑΙ"
+        badge_class, badge = "bad", "Δεν επιτρέπεται"
         reason = server.get("reason") or "Ο Broker δεν έχει δώσει έγκυρο server authorization."
 
     def esc(value):
@@ -7124,22 +7124,22 @@ value="{esc(scope_id)}" required{seed_disabled}>
     )
     if runtime_live:
         guide_phase = 5
-        guide_title = 'Η Managed υποστήριξη είναι ενεργή'
+        guide_title = 'Δεν χρειάζεται καμία ενέργεια'
         guide_intro = 'Η εγκατάστασή σας παραμένει συνδεδεμένη με ασφαλή, αυτόματη επανασύνδεση.'
         guide_detail = '<div class="guide-success">Η σύνδεση είναι ενεργή. Δεν απαιτείται κάποια ενέργεια από εσάς.</div>'
     elif identity is None:
         guide_phase = 2 if local_allowed else 1
         guide_title = 'Έκδοση προσωρινού κωδικού' if local_allowed else 'Αναμονή προετοιμασίας'
         guide_intro = ('Εφόσον έχετε λάβει ενημέρωση ότι η προετοιμασία ολοκληρώθηκε, '
-                       'εκδώστε τον προσωρινό κωδικό από το Customer Portal.'
+                       'εκδώστε τον προσωρινό κωδικό από το Smart Pro Portal.'
                        if local_allowed else
                        'Η ομάδα Smart Pro System προετοιμάζει την πρώτη σύνδεση της εγκατάστασής σας.')
         guide_detail = (
             '<div class="guide-panel"><div class="guide-eyebrow">Βήμα 2 · Ενέργεια πελάτη</div>'
-            '<p>Συνδεθείτε στο Customer Portal και εκδώστε έναν προσωρινό κωδικό ενεργοποίησης '
-            'μόνο αφού η ομάδα μας επιβεβαιώσει ότι η εγκατάσταση είναι έτοιμη.</p>'
-            '<p class="guide-hint">Η ενεργή τοπική πολιτική δεν επιβεβαιώνει από μόνη της την προέγκριση στο Admin Portal. '
-            'Συνεχίστε μόνο όταν η ομάδα Smart Pro System σάς ενημερώσει ότι η προετοιμασία ολοκληρώθηκε. '
+            '<p>Στο Smart Pro Portal, στον φάκελο της εγκατάστασης, πατήστε «Ενεργοποίηση υποστήριξης» '
+            'και εκδώστε τον κωδικό. Γράψτε τον εδώ.</p>'
+            '<p class="guide-hint">Συνεχίστε όταν στο Portal εμφανιστεί «Σειρά σας: ενεργοποίηση υποστήριξης». '
+            'Η ετοιμότητα εδώ δεν επιβεβαιώνει από μόνη της την προέγκριση. '
             'Ο κωδικός χρησιμοποιείται μία φορά.</p>'
             + pair_html + '</div>'
         ) if local_allowed else (
@@ -7197,7 +7197,7 @@ value="{esc(scope_id)}" required{seed_disabled}>
     guide_html = f'''<section class="guide-shell">
     <div class="guide-top">
        <div><div class="guide-eyebrow">Smart Pro · Οδηγός εγκατάστασης</div>
-       <h2>{esc('Managed Support ενεργό' if runtime_live else 'Πρώτη ενεργοποίηση')}</h2>
+       <h2>{esc('Η υποστήριξη είναι ενεργή' if runtime_live else 'Πρώτη ενεργοποίηση')}</h2>
        <p class="guide-sub">{esc(guide_intro)}</p></div>
        <span class="guide-status">{esc(guide_status)}</span>
     </div>
@@ -7273,8 +7273,33 @@ main{{max-width:980px;padding:18px}}
 .technical-archive .guide-seed{{display:none}}
 @media(max-width:560px){{.hero-head{{flex-wrap:wrap}}.addons-return{{margin-top:2px}}.technical-archive-head{{align-items:flex-start;flex-wrap:wrap}}}}
 
+/* 3.19.16 — Same look as Smart Pro System 3.0.42: SP mark, bold installation ID, status bar. */
+body{{background:radial-gradient(ellipse at 85% 0%,#133148 0%,#0c1521 47%,#090f18 100%)}}
+main{{max-width:1000px;padding:14px 18px 26px}}
+.hero{{margin:0 0 9px;padding:12px 16px;border:1px solid #335972;border-radius:16px;background:linear-gradient(115deg,#162739,#142d3f 70%,#103c49)}}
+.hero-head{{align-items:center}}
+.sp-brand{{display:flex;align-items:center;gap:11px;min-width:0}}
+.sp-mark{{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(145deg,#2457a9,#18416a)}}
+.hero h1{{font-size:18px;margin:0}}
+.hero .sub{{font-size:12px;color:#b9d2e3}}
+.sp-id{{font-weight:800;font-size:12.5px;letter-spacing:.3px;color:#8fe3ff}}
+.addons-return{{align-self:center;min-height:34px;display:inline-flex;align-items:center;font-size:11.5px;background:#153247;border-color:#37637d;color:#dcf3ff}}
+.sp-strip{{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0 0 9px;padding:10px 0;background:#111e2d;border:1px solid #2e4b63;border-radius:11px}}
+.sp-strip>div{{display:flex;flex-direction:column;gap:3px;padding:0 16px;min-width:0}}
+.sp-strip>div+div{{box-shadow:inset 1px 0 0 #2e4b63}}
+.sp-strip span{{font-size:12px;color:#9bb6ca}}
+.sp-strip strong{{font-size:14px}}
+.sp-tone-ok{{color:#6ee7a8}}.sp-tone-warn{{color:#f4c77a}}.sp-tone-bad{{color:#ff8a8a}}
+.guide-shell{{margin:0;border-color:#2a4458;border-radius:15px;background:#0e1825}}
+.guide-top{{padding:14px 18px}}.guide-top h2{{font-size:17px;margin:2px 0 4px}}.guide-sub{{font-size:12.5px}}
+.guide-steps{{padding:11px 18px}}.guide-content{{padding:14px 18px 16px}}.guide-content h3{{font-size:15px;margin:2px 0 8px}}
+.guide-content p{{font-size:13px;margin:6px 0 10px}}.guide-foot{{padding:9px 18px;font-size:11px}}
+.footer{{display:none}}
+@media(max-width:560px){{.sp-strip{{grid-template-columns:1fr}}.sp-strip>div+div{{box-shadow:inset 0 1px 0 #2e4b63;padding-top:9px;margin-top:9px}}}}
+
 </style></head><body><main>
-<section class="hero"><div class="hero-head"><div><h1>Smart Pro Managed Support</h1><div class="sub"><button type="button" class="version-trigger" id="managed_version_trigger" aria-label="Έκδοση Smart Pro Managed Support" aria-controls="managed_technical_archive" aria-expanded="false">v{esc(VERSION)}</button> · Ασφαλής Managed υποστήριξη · {esc(ARCH)}</div></div><a class="addons-return" id="managed_back_addons" href="/config/apps/installed" target="_top" rel="noopener" aria-label="Επιστροφή στα πρόσθετα Home Assistant">← Στα πρόσθετα</a></div><span class="badge {badge_class}">{esc(badge)}</span><div class="note">{esc(reason)}</div></section>
+<section class="hero"><div class="hero-head"><div class="sp-brand"><div class="sp-mark" aria-hidden="true">SP</div><div><h1>Smart Pro Managed Support</h1><div class="sub"><strong class="sp-id">{esc(install_label)}</strong> · <button type="button" class="version-trigger" id="managed_version_trigger" aria-label="Έκδοση Smart Pro Managed Support" aria-controls="managed_technical_archive" aria-expanded="false">v{esc(VERSION)}</button></div></div></div><a class="addons-return" id="managed_back_addons" href="/config/apps/installed" target="_top" rel="noopener" aria-label="Επιστροφή στις εγκατεστημένες εφαρμογές Home Assistant">← Εφαρμογές</a></div></section>
+<section class="sp-strip"><div><span>Απομακρυσμένη υποστήριξη</span><strong class="sp-tone-{badge_class}">{esc(badge)}</strong></div><div><span>Σύνδεση</span><strong class="sp-tone-{'ok' if runtime_live else 'warn'}">{esc('Ενεργή · αυτόματη επανασύνδεση' if runtime_live else guide_status)}</strong></div></section>
 {notice_html}
 {guide_html}
 <section id="managed_technical_archive" class="technical-archive" hidden>
