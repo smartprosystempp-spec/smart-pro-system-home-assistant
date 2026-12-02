@@ -256,6 +256,12 @@ function updateCompactSubscription(subscription) {
     if (!isTrial && subscription.status === 'grace') { borderColor = '#ff9800'; daysColor = '#ffb74d'; }
     if (!isTrial && ['expired', 'suspended'].includes(subscription.status)) { borderColor = '#f44336'; daysColor = 'var(--error-text)'; }
     if (!isTrial && subscription.status === 'pending_activation') { borderColor = '#78909c'; daysColor = '#cbd5e1'; }
+    // 3.0.42 — Active package: the number warns before expiry (8–30 orange, ≤7 red).
+    if (!isTrial && subscription.status === 'active') {
+        const left = Number(subscription.days_remaining);
+        if (Number.isFinite(left) && left <= 7) daysColor = 'var(--error-text)';
+        else if (Number.isFinite(left) && left <= 30) daysColor = '#ffb74d';
+    }
 
     compactBox.style.borderLeftColor = borderColor;
     uiPlan.style.color = borderColor;

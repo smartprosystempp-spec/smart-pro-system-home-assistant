@@ -1,3 +1,17 @@
+## 3.0.42 — One-screen customer page
+- Header shows the installation name and its ID in bold. The «Τρόπος χρήσης» and installation boxes are gone from the strip.
+- Status bar in three parts with dividers: Package | Remaining days (large) | Portal connection with sync time and «Αποσύνδεση».
+- Remaining days colour for an active package: green above 30, orange 8–30, red 7 or fewer. Grace orange, expired/suspended red, trial yellow (unchanged).
+- Services and System side by side inside one frame, equal heights. One column under 820 px.
+- Services: one line each with Greek names (Απομακρυσμένη υποστήριξη, Ασφαλής σύνδεση, Αντίγραφα ασφαλείας, Εξωτερική πρόσβαση) and the main status. Tap opens the description and all statuses.
+- Technician indicator: orange «Τεχνικός συνδεδεμένος» under the title, driven by the existing remote-session banner (manual or MeshCentral). The large banner is hidden in the customer view.
+- «Πρόσβαση Smart Pro» moved from the header to its own row in System, with state (Δεν έχει δοθεί / Ενεργή). It opens the same dialog.
+- Device-names consent: after the choice only the switch stays; «Τι σημαίνει;» shows the explanation.
+- History opens in its own window («Ιστορικό αιτημάτων και συντήρησης»).
+- First connection: «Πρώτο βήμα: σύνδεση με το Smart Pro Portal» with the code field, visible only until the installation is paired.
+- Popups close only with × or Escape (the admin-access dialog no longer closes on an outside click).
+- No function removed: existing elements are moved, not recreated. Technician area (title + PIN) unchanged.
+
 ## 3.0.41 — Customer alert badge text
 - The yellow device badge now shows only its headline ("1 συσκευή εκτός σύνδεσης"). The collapsible device list is no longer glued onto it.
 - Singular wording for one offline device.

@@ -228,3 +228,160 @@ body.sps-vnext.sps-customer-v1 {
 .sps-customer-v1 .sps-health .guardian-names--panel{margin:10px 0 0;background:#152b3c;border:1px solid #326e91;color:#c1e9fa}
 .sps-customer-v1 .sps-health .guardian-names__btn{background:#10202e;color:#c1e9fa;border-color:#326e91}
 .sps-customer-v1 .sps-health .guardian-names__btn--yes{background:#1976d2;color:#fff;border-color:#1976d2}
+
+/* 3.0.42 — One-screen layout: identity in the header, one status bar, services and
+   system side by side, history in its own window, technician indicator. */
+.sps-one-screen .sps-header .sps-eyebrow{display:none}
+.sps-one-screen .sps-header h1{font-size:18px!important;margin:0!important}
+.sps-one-screen .sps-identity{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px;font-size:12px;color:#b9d2e3}
+.sps-one-screen .sps-identity #uiInstallationName{font-weight:500;color:#d6e9f6}
+.sps-one-screen .sps-identity-id{font-weight:800;font-size:12.5px;letter-spacing:.3px;color:#8fe3ff}
+.sps-one-screen .sps-identity-id[hidden]{display:none}
+.sps-one-screen .sps-tech-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:100px;border:1px solid #c27a22;background:#3d2a12;color:#ffd79a;font-size:11px;font-weight:700;white-space:nowrap}
+.sps-one-screen .sps-tech-chip[hidden]{display:none}
+.sps-one-screen .sps-tech-chip i{width:8px;height:8px;border-radius:50%;background:#ffa726;animation:spsTechPulse 1.6s ease-in-out infinite}
+@keyframes spsTechPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.sps-one-screen .sps-tech-chip i{animation:none}}
+.sps-one-screen #remoteBanner{display:none!important}
+/* Status bar: package and Portal in one line. */
+.sps-one-screen .sps-state-strip{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:8px 14px;margin:0;background:#111e2d;border:1px solid #2e4b63;border-radius:11px}
+.sps-one-screen .sps-state-strip>div{min-height:0!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important}
+.sps-one-screen .sps-state-strip>.sps-installation-mini{display:none}
+.sps-one-screen .sps-state-strip .sps-plan{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sps-one-screen .sps-state-strip .sps-plan small{margin:0!important}
+.sps-one-screen .sps-state-strip .sps-sync-mini{flex-direction:row!important;align-items:center!important;gap:8px!important;flex-wrap:wrap;margin-left:auto}
+.sps-one-screen .sps-state-strip .sps-sync-mini .portal-disconnect-button{margin:0!important}
+.sps-one-screen .sps-state-strip strong,.sps-one-screen .sps-state-strip #uiCompactPlan{margin:0!important;font-size:12px!important}
+/* Main area. */
+.sps-one-screen .sps-main-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:9px;margin-top:9px;align-items:start}
+.sps-one-screen .sps-main-grid>section{margin:0!important}
+.sps-one-screen .sps-main-grid .sps-section-heading{padding:0 2px 6px!important}
+.sps-one-screen .sps-main-grid .sps-section-heading .sps-eyebrow:empty{display:none}
+.sps-one-screen .sps-main-grid .sps-section-heading h2{font-size:14px!important}
+.sps-one-screen .sps-health{border-radius:13px!important;padding-bottom:12px!important}
+/* Services: one line each. */
+.sps-one-screen .sps-service-list{grid-template-columns:1fr!important;gap:0!important;margin:0!important}
+.sps-one-screen .sps-service-row{min-height:0!important;padding:8px 6px!important;gap:2px 10px!important;background:transparent!important;border:0!important;border-top:1px solid #243a4f!important;border-radius:0!important;cursor:pointer}
+.sps-one-screen .sps-service-row:first-child{border-top:0!important}
+.sps-one-screen .sps-service-row:hover{background:#15283a!important}
+.sps-one-screen .sps-service-row:focus-visible{outline:2px solid #59dff6;outline-offset:-2px}
+.sps-one-screen .sps-service-icon{grid-row:1!important;width:28px!important;height:28px!important;display:grid;place-items:center;padding:0}
+.sps-one-screen .sps-service-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sps-one-screen .sps-service-copy{grid-row:1!important;align-self:center}
+.sps-one-screen .sps-service-copy strong{font-size:12.5px!important}
+.sps-one-screen .sps-service-row:not(.is-open) .sps-service-copy span{display:none!important}
+.sps-one-screen .sps-service-status{grid-column:3!important;grid-row:1!important;align-self:center}
+.sps-one-screen .sps-service-row:not(.is-open) .sps-service-status:not(:last-child){display:none}
+.sps-one-screen .sps-service-row:not(.is-open) .sps-service-status small{display:none}
+.sps-one-screen .sps-service-row .sps-service-status b{font-size:11px!important;white-space:nowrap}
+.sps-one-screen .sps-service-row:after{content:'⌄';grid-column:4;grid-row:1;align-self:center;color:#6f93ab;font-size:13px}
+.sps-one-screen .sps-service-row{grid-template-columns:30px minmax(0,1fr) auto 12px!important}
+.sps-one-screen .sps-service-row.is-open:after{content:'⌃'}
+.sps-one-screen .sps-service-row.is-open .sps-service-copy{grid-row:1 / span 3!important;align-self:start}
+.sps-one-screen .sps-service-row.is-open .sps-service-status{grid-row:auto!important}
+.sps-one-screen .sps-service-row.is-open .sps-service-status b{white-space:normal}
+.sps-one-screen .sps-services-note{margin-top:6px!important;padding:6px 8px!important;font-size:10px!important}
+/* System column. */
+.sps-one-screen .sps-health #statusMessage{min-height:0!important;padding:8px 12px!important;font-size:12px!important;text-align:left}
+.sps-one-screen .sps-customer-alerts{margin-top:6px!important}
+.sps-one-screen .sps-health .guardian-names--panel{margin:8px 0 0!important;padding:9px 11px!important;border-radius:10px}
+.sps-one-screen .guardian-names__title{font-size:12px;font-weight:700;margin:0 0 4px}
+.sps-one-screen .guardian-names__text{font-size:11px;line-height:1.45;margin:0 0 8px}
+.sps-one-screen .guardian-names__actions{display:flex;gap:6px;flex-wrap:wrap}
+.sps-one-screen .guardian-names__btn{font-size:11px!important;padding:6px 10px!important;min-height:0!important}
+.sps-one-screen .guardian-names--panel.is-chosen{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.sps-one-screen .guardian-names--panel.is-chosen .guardian-names__title{display:none}
+.sps-one-screen .guardian-names--panel.is-chosen:not(.is-info-open) .guardian-names__text,
+.sps-one-screen .guardian-names--panel.is-chosen:not(.is-info-open) .guardian-names__note{display:none}
+.sps-one-screen .guardian-names--panel.is-chosen .guardian-names__text,
+.sps-one-screen .guardian-names--panel.is-chosen .guardian-names__note{flex-basis:100%;order:3;font-size:11px;margin:4px 0 0}
+.sps-one-screen .guardian-names__switch{font-size:12px;display:flex;align-items:center;gap:8px;margin:0}
+.sps-one-screen .sps-names-info{border:0;background:none;color:#79d6ff;font-size:11px;cursor:pointer;padding:0;margin-left:auto}
+.sps-one-screen .guardian-names--panel:not(.is-chosen) .sps-names-info{display:none}
+.sps-one-screen .sps-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid #28455c;background:#0f1d2c;color:#c6deec;font-size:11.5px;cursor:pointer;text-align:left}
+.sps-one-screen .sps-history-row b{color:#79d6ff;font-weight:700;white-space:nowrap}
+.sps-one-screen .sps-history-dialog{width:min(760px,100%)}
+.sps-one-screen .sps-history-dialog .sps-activity{margin:0!important;border:0!important;background:none!important}
+.sps-one-screen .sps-history-dialog .sps-activity>summary{display:none!important}
+.sps-one-screen .sps-history-dialog #logsGrid{background:none!important;padding:0!important}
+.sps-one-screen .sps-history-empty{margin:0;color:#9bb8cb;font-size:12px}
+.sps-one-screen .sps-history-empty[hidden]{display:none}
+@media (max-width:819px){
+ .sps-one-screen .sps-main-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+ .sps-one-screen .sps-state-strip .sps-sync-mini{margin-left:0}
+ .sps-one-screen .sps-service-row .sps-service-status b{white-space:normal;text-align:right}
+}
+
+.sps-one-screen .sps-header h1{white-space:nowrap}
+.sps-one-screen .sps-identity .sps-tech-chip{padding:2px 9px;font-size:10.5px}
+.sps-one-screen .sps-service-row.is-open .sps-service-copy span{display:block!important}
+.sps-one-screen .sps-brand,.sps-one-screen .sps-brand h1{text-align:left}
+@media (max-width:560px){.sps-one-screen .sps-state-strip .sps-sync-mini{justify-content:flex-start}}
+/* Remaining days: readable at a glance. */
+.sps-one-screen .sps-state-strip .sps-plan small{font-size:11px!important}
+.sps-one-screen .sps-state-strip #uiCompactDays{margin-left:4px;font-size:20px;font-weight:800;color:#f3fbff;line-height:1}
+/* «Πρόσβαση Smart Pro» as a procedure row. */
+.sps-one-screen .sps-admin-button-moved{display:none!important}
+.sps-one-screen .sps-access-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;width:100%;margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #3a5f78;background:#122638;color:#dcefff;text-align:left;cursor:pointer;font:inherit}
+.sps-one-screen .sps-access-row:hover{background:#163049}
+.sps-one-screen .sps-access-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#1a3a50;border:1px solid #39647d;color:#82d5f5}
+.sps-one-screen .sps-access-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sps-one-screen .sps-access-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sps-one-screen .sps-access-copy strong{font-size:12.5px}
+.sps-one-screen .sps-access-copy small{font-size:10.5px;color:#9bb8cb;line-height:1.3}
+.sps-one-screen .sps-access-state{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:100px;border:1px solid #405d75;background:#203347;color:#d7e9f5;white-space:nowrap}
+.sps-one-screen .sps-access-state[data-tone=good]{color:#adf9d3;border-color:#307b5c;background:#174435}
+.sps-one-screen .sps-access-row>b{color:#79d6ff;font-size:11px;white-space:nowrap}
+@media (max-width:560px){.sps-one-screen .sps-access-row{grid-template-columns:30px minmax(0,1fr) auto}.sps-one-screen .sps-access-row>b{display:none}}
+/* One frame around services and system; both columns share the same height. */
+.sps-one-screen .sps-main-grid{align-items:stretch;padding:10px;background:#0e1825;border:1px solid #2a4458;border-radius:15px}
+.sps-one-screen .sps-main-grid>section{height:100%;box-sizing:border-box}
+.sps-one-screen .sps-state-strip #uiCompactDays{color:#6ee7a8}
+.sps-one-screen .sps-state-strip{--success-text:#6ee7a8;--error-text:#ff7b7b}
+/* First connection: a clear first step, visible only until the installation is paired. */
+.sps-one-screen #portalConnectionCard:not([hidden]){margin:9px 0 0;padding:12px 14px;border:1px solid #3a7fa8;background:#10263a;border-radius:13px}
+.sps-one-screen #portalDisconnectedView::before{content:'Πρώτο βήμα: σύνδεση με το Smart Pro Portal';display:block;font-size:14px;font-weight:700;color:#eaf6ff;margin:0 0 4px}
+.sps-one-screen #portalDisconnectedView .sps-help-text{font-size:11.5px;margin:0 0 9px;color:#a9c6d8}
+.sps-one-screen #portalDisconnectedView .portal-pair-row{max-width:460px}
+/* Status bar: three columns with dividers, two lines each. */
+.sps-one-screen .sps-state-strip{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.3fr);gap:0!important;padding:10px 0!important}
+.sps-one-screen .sps-state-strip>div{padding:0 16px!important;display:flex!important;flex-direction:column!important;justify-content:center;align-items:flex-start!important;gap:3px!important;margin:0!important}
+.sps-one-screen .sps-state-strip>div+div{border-left:1px solid #2e4b63!important}
+.sps-one-screen .sps-state-strip>.sps-installation-mini{display:none!important}
+.sps-one-screen .sps-state-strip>.sps-installation-mini+div{border-left:0!important}
+.sps-one-screen .sps-strip-label,.sps-one-screen .sps-state-strip .sps-sync-mini>span,.sps-one-screen .sps-days-box #uiCompactMetaTitle{font-size:12px!important;color:#9bb6ca!important}
+.sps-one-screen .sps-state-strip #uiCompactPlan{font-size:14px!important}
+.sps-one-screen .sps-days-box small{font-size:0!important;display:flex;flex-direction:column;gap:3px;color:transparent}
+.sps-one-screen .sps-days-box #uiCompactMetaTitle{display:block}
+.sps-one-screen .sps-days-box #uiCompactDays{margin:0!important;font-size:24px!important}
+.sps-one-screen .sps-state-strip .sps-sync-mini{display:grid!important;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:3px 10px!important;margin-left:0!important}
+.sps-one-screen .sps-state-strip .sps-sync-mini>span{grid-column:1}
+.sps-one-screen .sps-state-strip .sps-sync-mini>strong{grid-column:2;font-size:14px!important}
+.sps-one-screen .sps-state-strip .sps-sync-mini>small{grid-column:1;font-size:12px!important;color:#b9d2e3!important}
+.sps-one-screen .sps-state-strip .sps-sync-mini .portal-disconnect-button{grid-column:2;justify-self:start;font-size:11px!important}
+@media (max-width:700px){
+ .sps-one-screen .sps-state-strip{grid-template-columns:1fr 1fr}
+ .sps-one-screen .sps-state-strip .sps-sync-mini{grid-column:1/-1;border-left:0!important;border-top:1px solid #2e4b63;padding-top:9px!important;margin-top:9px!important}
+}
+.sps-one-screen .sps-state-strip>.sps-mode{display:none!important}
+.sps-one-screen .sps-state-strip>div+div{border-left:0!important}
+.sps-one-screen .sps-state-strip>.sps-plan{order:1;border-left:0!important}
+.sps-one-screen .sps-state-strip>.sps-days-box{order:2;border-left:1px solid #2e4b63!important}
+.sps-one-screen .sps-state-strip>.sps-sync-mini{order:3;border-left:1px solid #2e4b63!important}
+@media (max-width:700px){.sps-one-screen .sps-state-strip>.sps-sync-mini{border-left:0!important}}
+.sps-one-screen .sps-state-strip{grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1.45fr)}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini{box-shadow:inset 1px 0 0 #2e4b63;grid-template-columns:max-content max-content}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini>small{white-space:nowrap}
+@media (max-width:700px){body.sps-one-screen .sps-state-strip>div.sps-sync-mini{box-shadow:none}}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;column-gap:8px!important;row-gap:4px!important;min-width:0}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini>span{order:1}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini>strong{order:2}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini::after{content:'';order:3;flex-basis:100%;height:0}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini>small{order:4;white-space:normal}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini>.portal-disconnect-button{order:5;align-self:center!important}
+body.sps-one-screen .sps-state-strip>div.sps-sync-mini>.portal-disconnect-button{order:2;margin-left:4px!important}
+@media (max-width:700px){body.sps-one-screen .sps-state-strip>div.sps-sync-mini{grid-column:1/-1;box-shadow:inset 0 1px 0 #2e4b63;padding-top:9px!important;margin-top:9px!important}}
+@media (min-width:701px){.sps-one-screen .sps-state-strip{grid-template-columns:max-content max-content minmax(0,1fr)!important}}
+@media (max-width:700px){body.sps-one-screen .sps-state-strip>div.sps-sync-mini{grid-column:1/-1!important}}
