@@ -1,3 +1,8 @@
+## 3.0.43 — Support time
+- Status bar: fourth part «Χρόνος υποστήριξης N′» from the Portal (green when enough, orange below the minimum, with «Προσθήκη ↗»).
+- «Αίτημα υποστήριξης» with less than the minimum (30′): opens «Χρειάζεται χρόνος υποστήριξης» with «Προσθήκη χρόνου ↗» to the Portal instead of the request form. The Portal enforces the same rule (Portal 3.6.831+).
+- The window closes only with «Κλείσιμο» or Escape.
+
 ## 3.0.42 — One-screen customer page
 - Header shows the installation name and its ID in bold. The «Τρόπος χρήσης» and installation boxes are gone from the strip.
 - Status bar in three parts with dividers: Package | Remaining days (large) | Portal connection with sync time and «Αποσύνδεση».

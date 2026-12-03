@@ -185,6 +185,17 @@
             </div>
         </div>
     </div>
+    <div class="modal-overlay" id="supportTimeModal" role="dialog" aria-modal="true" aria-labelledby="supportTimeTitle">
+        <div class="modal-content sps-time-gate">
+            <h3 id="supportTimeTitle">Χρειάζεται χρόνος υποστήριξης</h3>
+            <p id="supportTimeText">Για νέο αίτημα χρειάζονται τουλάχιστον 30′.</p>
+            <p class="sps-time-gate-note">Προσθέστε χρόνο στο Smart Pro Portal. Μόλις ολοκληρωθεί η πληρωμή, στείλτε το αίτημα και ο τεχνικός θα ξεκινήσει χωρίς αναμονή.</p>
+            <div class="modal-buttons">
+                <button class="modal-btn btn-cancel" id="supportTimeClose" type="button" onclick="closeSupportTimeGate()">Κλείσιμο</button>
+                <a class="modal-btn btn-submit" id="supportTimeTopup" href="#" target="_blank" rel="noopener">Προσθήκη χρόνου ↗</a>
+            </div>
+        </div>
+    </div>
     <div class="modal-overlay" id="pinModal" style="z-index: 10000;">
         <div class="modal-content" style="text-align: center; max-width: 300px;">
             <h3 style="color: #e65100;">🔒 Περιοχή Τεχνικού</h3>

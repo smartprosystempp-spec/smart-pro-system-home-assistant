@@ -385,3 +385,18 @@ body.sps-one-screen .sps-state-strip>div.sps-sync-mini>.portal-disconnect-button
 @media (max-width:700px){body.sps-one-screen .sps-state-strip>div.sps-sync-mini{grid-column:1/-1;box-shadow:inset 0 1px 0 #2e4b63;padding-top:9px!important;margin-top:9px!important}}
 @media (min-width:701px){.sps-one-screen .sps-state-strip{grid-template-columns:max-content max-content minmax(0,1fr)!important}}
 @media (max-width:700px){body.sps-one-screen .sps-state-strip>div.sps-sync-mini{grid-column:1/-1!important}}
+/* 3.0.43 — Support time in the status bar; request gate window. */
+@media (min-width:701px){.sps-one-screen .sps-state-strip{grid-template-columns:max-content max-content max-content minmax(0,1fr)!important}}
+.sps-one-screen .sps-state-strip>.sps-time-box{order:2;box-shadow:inset 1px 0 0 #2e4b63;padding:0 16px!important;display:flex!important;flex-direction:column!important;justify-content:center;gap:3px!important}
+.sps-one-screen .sps-state-strip>.sps-days-box{order:2}
+.sps-one-screen .sps-time-line{display:flex;align-items:baseline;gap:8px}
+.sps-one-screen .sps-time-value{font-size:24px;font-weight:800;line-height:1;color:#6ee7a8}
+.sps-one-screen .sps-time-value[data-tone=warn]{color:#ffb74d}
+.sps-one-screen .sps-time-value[data-tone=muted]{color:#9bb6ca;font-size:18px}
+.sps-one-screen .sps-time-topup{font-size:11px;font-weight:700;color:#79d6ff;text-decoration:none;white-space:nowrap}
+.sps-one-screen .sps-time-topup[hidden]{display:none}
+@media (max-width:700px){.sps-one-screen .sps-state-strip>.sps-time-box{grid-column:1/-1;box-shadow:inset 0 1px 0 #2e4b63;padding-top:9px!important;margin-top:9px!important}}
+.sps-time-gate{max-width:420px}
+.sps-time-gate h3{margin-top:0}
+.sps-time-gate-note{font-size:13px;opacity:.85}
+.sps-time-gate a.btn-submit{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

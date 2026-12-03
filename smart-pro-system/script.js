@@ -525,6 +525,8 @@ function renderVNextOverview(status) {
 function renderPortalStatus(status) {
     currentPortalStatus = status || {};
     renderVNextOverview(currentPortalStatus);
+    // 3.0.43 — support time for the status bar (customer_ui.js listens).
+    try { document.dispatchEvent(new CustomEvent('sps:support-time', { detail: currentPortalStatus.support_time || null })); } catch (e) {}
     const badge = document.getElementById('portalConnectionBadge');
     const disconnected = document.getElementById('portalDisconnectedView');
     const connected = document.getElementById('portalConnectedView');
@@ -2078,6 +2080,9 @@ function openModal() {
     if (currentPortalStatus && currentPortalStatus.connected && portalOpen > 0) { showToast('Υπάρχει ήδη ενεργό αίτημα πελάτη στο Portal.'); return; }
     const reqTime = globalConfig ? (globalConfig.pending_request_time || 0) : 0;
     if ((!currentPortalStatus || !currentPortalStatus.connected) && reqTime > 0 && (Date.now() - reqTime < TIMEOUT_MS)) { showToast("Υπάρχει ήδη εκκρεμές αίτημα!"); return; }
+    // 3.0.43 — With less than the minimum support time, a new request needs time first.
+    const supportTime = currentPortalStatus && currentPortalStatus.support_time;
+    if (supportTime && supportTime.applies && supportTime.blocked) { openSupportTimeGate(supportTime); return; }
     const sm = document.getElementById('supportModal'); if(sm) sm.style.display = 'flex';
     document.querySelectorAll('.checkbox-group input[type="checkbox"]').forEach(cb => cb.checked = false);
     const customIssueTxt = document.getElementById('customIssueText'); if (customIssueTxt) customIssueTxt.value = '';
@@ -2098,6 +2103,28 @@ function openModal() {
 }
 
 function closeModal() { const sm = document.getElementById('supportModal'); if(sm) sm.style.display = 'none'; }
+
+// 3.0.43 — «Χρειάζεται χρόνος υποστήριξης» window: closes only with × / Κλείσιμο / Escape.
+function openSupportTimeGate(supportTime, message) {
+    const modal = document.getElementById('supportTimeModal');
+    if (!modal) { showToast(message || 'Δεν υπάρχει αρκετός χρόνος υποστήριξης.'); return; }
+    const st = supportTime || {};
+    const available = Number(st.available_minutes || 0);
+    const minimum = Number(st.minimum_minutes || 30);
+    const text = document.getElementById('supportTimeText');
+    if (text) text.textContent = message || `Διαθέσιμα ${available}′. Για νέο αίτημα χρειάζονται τουλάχιστον ${minimum}′.`;
+    const link = document.getElementById('supportTimeTopup');
+    const portalUrl = (currentPortalStatus && currentPortalStatus.portal_url) || '';
+    const target = st.topup_url || portalUrl;
+    if (link) { if (target) { link.href = target; link.style.display = ''; } else { link.style.display = 'none'; } }
+    modal.style.display = 'flex';
+    const closeBtn = document.getElementById('supportTimeClose'); if (closeBtn) closeBtn.focus();
+}
+function closeSupportTimeGate() { const m = document.getElementById('supportTimeModal'); if (m) m.style.display = 'none'; }
+document.addEventListener('keydown', (e) => {
+    const m = document.getElementById('supportTimeModal');
+    if (e.key === 'Escape' && m && m.style.display === 'flex') { e.preventDefault(); closeSupportTimeGate(); }
+});
 
 async function submitRequest() {
     const selected = Array.from(document.querySelectorAll('.checkbox-group input[type="checkbox"]:checked'));
@@ -2141,6 +2168,12 @@ async function submitRequest() {
                     ? 'Το Portal επέστρεψε μη έγκυρη απάντηση.'
                     : (plainMessage || `Σφάλμα Portal (${response.status}).`)
             );
+        }
+        if (!response.ok && data.code === 'spp_support_time_insufficient') {
+            closeModal();
+            openSupportTimeGate(Object.assign({}, (currentPortalStatus && currentPortalStatus.support_time) || {}, data.support_time || {}, data.topup_url ? { topup_url: data.topup_url } : {}), data.message);
+            window.setTimeout(loadPortalStatus, 800);
+            return;
         }
         if (!response.ok) throw new Error(data.message || `Το αίτημα δεν αποθηκεύτηκε (${response.status}).`);
         const requestData = data.request || {};

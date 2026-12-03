@@ -950,6 +950,27 @@ def normalize_portal_subscription(value):
     }
 
 
+def normalize_portal_support_time(value):
+    """3.0.43 — Support time from the Portal heartbeat (display + request gate only)."""
+    if not isinstance(value, dict):
+        return None
+    def _int(v, default=None):
+        try:
+            return max(0, int(v))
+        except (TypeError, ValueError):
+            return default
+    url = str(value.get('topup_url') or '')
+    if url and not url.startswith('https://'):
+        url = ''
+    return {
+        'applies': bool(value.get('applies')),
+        'available_minutes': _int(value.get('available_minutes')),
+        'minimum_minutes': _int(value.get('minimum_minutes'), 30) or 30,
+        'blocked': bool(value.get('blocked')),
+        'topup_url': url[:500],
+    }
+
+
 def update_portal_subscription(connection, response, verified_at=None):
     """Persist a valid Portal subscription snapshot without deleting the last good one."""
     subscription = normalize_portal_subscription(
@@ -960,6 +981,9 @@ def update_portal_subscription(connection, response, verified_at=None):
 
     connection['subscription'] = subscription
     connection['subscription_verified_at'] = int(verified_at or time.time())
+    support_time = normalize_portal_support_time(response.get('support_time') if isinstance(response, dict) else None)
+    if support_time is not None:
+        connection['support_time'] = support_time
     return True
 
 
@@ -1846,6 +1870,7 @@ def portal_public_status():
         'automatic_alert_count': int(data.get('automatic_alert_count', 0) or 0),
         'latest_request': data.get('latest_request'),
         'subscription': portal_subscription_public(data),
+        'support_time': normalize_portal_support_time(data.get('support_time')),
         'managed_policy': managed_policy_public_status(),
         'managed_support_runtime': managed_support_runtime_public_status(),
         'smart_pro_tunnel_runtime': smart_pro_tunnel_runtime_public_status(),
@@ -7941,7 +7966,12 @@ class MyHandler(http.server.SimpleHTTPRequestHandler):
                 )
                 send_json(self, 201, response)
             except PortalAPIError as error:
-                send_json(self, error.status or 502, {'status': 'error', 'code': error.code, 'message': str(error)})
+                payload = {'status': 'error', 'code': error.code, 'message': str(error)}
+                if error.code == 'spp_support_time_insufficient':
+                    cached = normalize_portal_support_time(load_portal_connection().get('support_time')) or {}
+                    payload['support_time'] = cached
+                    payload['topup_url'] = cached.get('topup_url', '')
+                send_json(self, error.status or 502, payload)
             except Exception as error:
                 send_json(self, 400, {'status': 'error', 'code': 'invalid_request', 'message': str(error)})
         elif urllib.parse.urlparse(self.path).path.endswith('/api/portal_disconnect'):

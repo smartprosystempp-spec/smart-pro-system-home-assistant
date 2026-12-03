@@ -369,6 +369,23 @@
         daysBox.className = 'sps-days-box';
         daysBox.append(daysLine);
         planBox.after(daysBox);
+        // 3.0.43 — support time next to the remaining days.
+        const timeBox = document.createElement('div');
+        timeBox.className = 'sps-time-box';
+        timeBox.innerHTML = '<span class="sps-strip-label">Χρόνος υποστήριξης</span><span class="sps-time-line"><b class="sps-time-value">—</b><a class="sps-time-topup" target="_blank" rel="noopener" hidden>Προσθήκη ↗</a></span>';
+        daysBox.after(timeBox);
+        const timeValue = timeBox.querySelector('.sps-time-value');
+        const timeTopup = timeBox.querySelector('.sps-time-topup');
+        const paintTime = (st) => {
+          if (!st || !st.applies || st.available_minutes === null || st.available_minutes === undefined) {
+            timeValue.textContent = '—'; timeValue.dataset.tone = 'muted'; timeTopup.hidden = true; return;
+          }
+          timeValue.textContent = String(Number(st.available_minutes)) + '′';
+          timeValue.dataset.tone = st.blocked ? 'warn' : 'good';
+          timeBox.title = st.blocked ? 'Για νέο αίτημα χρειάζονται τουλάχιστον ' + Number(st.minimum_minutes || 30) + '′.' : '';
+          if (st.blocked && st.topup_url) { timeTopup.href = st.topup_url; timeTopup.hidden = false; } else { timeTopup.hidden = true; }
+        };
+        document.addEventListener('sps:support-time', (ev) => paintTime(ev.detail));
         const planLabel = document.createElement('span');
         planLabel.className = 'sps-strip-label';
         planLabel.textContent = 'Πακέτο';
