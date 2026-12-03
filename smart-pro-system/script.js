@@ -393,11 +393,11 @@ function spsSetText(id, text, tone = '') {
 function spsRuntimeLabel(runtime) {
     const state = String((runtime || {}).state || 'unavailable');
     const labels = {
-        running: ['Εκτελείται', 'good'],
+        running: ['Λειτουργεί', 'good'],
         stopped: ['Εγκατεστημένο · Σταματημένο', 'attention'],
-        error: ['Σφάλμα runtime', 'bad'],
+        error: ['Σφάλμα λειτουργίας', 'bad'],
         installed_unknown: ['Εγκατεστημένο · Άγνωστο', 'attention'],
-        not_installed: ['Δεν έχει εγκατασταθεί', 'muted'],
+        not_installed: ['Δεν έχει εγκατασταθεί ακόμα', 'attention'],
         unavailable: ['Δεν ήταν δυνατός ο έλεγχος', 'muted']
     };
     return labels[state] || ['Άγνωστη κατάσταση', 'muted'];
@@ -467,7 +467,7 @@ function renderVNextOverview(status) {
     if (!status.connected) managedEntitlement = ['Μετά τη σύνδεση', 'muted'];
     else if (isTrial) managedEntitlement = ['Δεν ενεργοποιείται στο Trial', 'muted'];
     else if (paidPlan && packageEntitlements.managed_remote_support === true) {
-        if (entitlements.managed_remote_support === true) managedEntitlement = ['Περιλαμβάνεται · Ενεργό', 'good'];
+        if (entitlements.managed_remote_support === true) managedEntitlement = ['Περιλαμβάνεται στο πακέτο', 'good']; // 3.0.44: the right column says if it actually runs
         else if (String(access.state || '') === 'expired') managedEntitlement = ['Περιλαμβάνεται · Ανενεργό λόγω λήξης', 'attention'];
         else if (String(access.state || '') === 'suspended') managedEntitlement = ['Περιλαμβάνεται · Σε αναστολή', 'attention'];
         else managedEntitlement = ['Περιλαμβάνεται · Αναμονή πρόσβασης', 'muted'];

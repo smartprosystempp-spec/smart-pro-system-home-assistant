@@ -1,3 +1,9 @@
+## 3.0.44 — Managed Support row tells the truth
+
+- «Δικαίωμα» says «Περιλαμβάνεται στο πακέτο»; «Λειτουργία» says «Λειτουργεί» or «Δεν έχει εγκατασταθεί ακόμα».
+- No more «Ενεργό» when the app is not installed. «Runtime» renamed to «Λειτουργία».
+- script.js / style.css cache version bumped so browsers load the new files.
+
 ## 3.0.43 — Support time
 - Status bar: fourth part «Χρόνος υποστήριξης N′» from the Portal (green when enough, orange below the minimum, with «Προσθήκη ↗»).
 - «Αίτημα υποστήριξης» with less than the minimum (30′): opens «Χρειάζεται χρόνος υποστήριξης» with «Προσθήκη χρόνου ↗» to the Portal instead of the request form. The Portal enforces the same rule (Portal 3.6.831+).
