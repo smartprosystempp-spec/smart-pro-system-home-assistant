@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.16")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.17")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
 BROKER_BASE = os.environ.get(
@@ -143,7 +143,7 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17")
 # Legacy pilots retain their prior 3.19.6 code paths even in a local test import.
 
 FIRST_SEED_PILOT_ARCH = "amd64"
@@ -153,7 +153,7 @@ MIN_AGENT_BYTES = 100000
 MAX_AGENT_BYTES = 67108864
 ELF_MACHINE = {"aarch64": 183, "amd64": 62}
 CSRF_TOKEN = secrets.token_urlsafe(24)
-UI_SCRIPT = "/* UI-only customer experience. No enrollment or privileged runtime changes. */\n(function () {\n  const code = document.getElementById('pairing_code');\n  const next = document.getElementById('managed_pair_continue');\n  if (code && next && !code.disabled) {\n    const validCode = /^SPM-[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){3}$/i;\n    const refresh = () => { next.disabled = !validCode.test(code.value.trim()); };\n    code.addEventListener('input', refresh);\n    code.addEventListener('change', refresh);\n    refresh();\n  }\n\n  const version = document.getElementById('managed_version_trigger');\n  const archive = document.getElementById('managed_technical_archive');\n  const closeArchive = document.getElementById('managed_archive_close');\n  let clicks = 0;\n  let lastClickAt = 0;\n  if (version && archive) {\n    version.addEventListener('click', function () {\n      const now = Date.now();\n      if (now - lastClickAt > 4500) clicks = 0;\n      lastClickAt = now;\n      clicks += 1;\n      if (clicks !== 7) return;\n      clicks = 0;\n      archive.hidden = false;\n      version.setAttribute('aria-expanded', 'true');\n      archive.scrollIntoView({ behavior: 'smooth', block: 'start' });\n    });\n  }\n  if (closeArchive && archive) {\n    closeArchive.addEventListener('click', function () {\n      archive.hidden = true;\n      if (version) version.setAttribute('aria-expanded', 'false');\n      clicks = 0;\n      if (version) version.focus();\n      window.scrollTo({ top: 0, behavior: 'smooth' });\n    });\n  }\n\n  const back = document.getElementById('managed_back_addons');\n  if (back) {\n    back.addEventListener('click', function (event) {\n      // Native Home Assistant ingress iframe navigation, not browser history.\n      if (window.parent !== window) {\n        event.preventDefault();\n        window.parent.postMessage({ type: 'home-assistant/navigate', path: '/config/apps/installed' }, '*');\n      }\n      // The normal anchor provides a navigable fallback outside an ingress iframe.\n    });\n  }\n})();"
+UI_SCRIPT = "/* UI-only customer experience. No enrollment or privileged runtime changes. */\n(function () {\n  const code = document.getElementById('pairing_code');\n  const next = document.getElementById('managed_pair_continue');\n  if (code && next && !code.disabled) {\n    const validCode = /^SPM-[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){3}$/i;\n    const refresh = () => { next.disabled = !validCode.test(code.value.trim()); };\n    code.addEventListener('input', refresh);\n    code.addEventListener('change', refresh);\n    refresh();\n  }\n\n  // 3.19.17: visible waiting state after «Συνέχεια με τον κωδικό» / «Ολοκλήρωση ενεργοποίησης».\n  document.querySelectorAll('.guide-shell form').forEach(function (form) {\n    form.addEventListener('submit', function () {\n      const btn = form.querySelector('button[type=submit]');\n      if (!btn || btn.disabled) return;\n      btn.disabled = true;\n      btn.classList.add('is-busy');\n      btn.textContent = form.getAttribute('action') === 'pair' ? 'Έλεγχος κωδικού… μην κλείσετε τη σελίδα' : 'Γίνεται ενεργοποίηση… μην κλείσετε τη σελίδα';\n    });\n  });\n\n  const version = document.getElementById('managed_version_trigger');\n  const archive = document.getElementById('managed_technical_archive');\n  const closeArchive = document.getElementById('managed_archive_close');\n  let clicks = 0;\n  let lastClickAt = 0;\n  if (version && archive) {\n    version.addEventListener('click', function () {\n      const now = Date.now();\n      if (now - lastClickAt > 4500) clicks = 0;\n      lastClickAt = now;\n      clicks += 1;\n      if (clicks !== 7) return;\n      clicks = 0;\n      archive.hidden = false;\n      version.setAttribute('aria-expanded', 'true');\n      archive.scrollIntoView({ behavior: 'smooth', block: 'start' });\n    });\n  }\n  if (closeArchive && archive) {\n    closeArchive.addEventListener('click', function () {\n      archive.hidden = true;\n      if (version) version.setAttribute('aria-expanded', 'false');\n      clicks = 0;\n      if (version) version.focus();\n      window.scrollTo({ top: 0, behavior: 'smooth' });\n    });\n  }\n\n  const back = document.getElementById('managed_back_addons');\n  if (back) {\n    back.addEventListener('click', function (event) {\n      // Native Home Assistant ingress iframe navigation, not browser history.\n      if (window.parent !== window) {\n        event.preventDefault();\n        window.parent.postMessage({ type: 'home-assistant/navigate', path: '/config/apps/installed' }, '*');\n      }\n      // The normal anchor provides a navigable fallback outside an ingress iframe.\n    });\n  }\n})();"
 UI_SCRIPT_SHA256 = base64.b64encode(hashlib.sha256(UI_SCRIPT.encode("utf-8")).digest()).decode("ascii")
 
 STATE_LOCK = threading.RLock()
@@ -7158,8 +7158,9 @@ value="{esc(scope_id)}" required{seed_disabled}>
                             'Αν δεν είναι ακόμη διαθέσιμη, αναμένεται ο έλεγχος του Smart Pro System.</p>'
                             + first_seed_html)
         else:
-            guide_detail = ('<div class="guide-wait">Αναμένεται ο έλεγχος της πρώτης σύνδεσης από '
-                            'το Smart Pro System. Δεν χρειάζεται να επαναλάβετε τον κωδικό.</div>')
+            guide_detail = ('<div class="guide-wait"><strong>Ολοκληρώσατε το δικό σας μέρος.</strong> '
+                            'Η Smart Pro ολοκληρώνει τώρα την ενεργοποίηση. Δεν χρειάζεται να κάνετε κάτι '
+                            'ούτε να επαναλάβετε τον κωδικό· μπορείτε να κλείσετε τη σελίδα.</div>')
     else:
         guide_phase = 4
         guide_title = 'Ολοκλήρωση ενεργοποίησης'
@@ -7168,8 +7169,9 @@ value="{esc(scope_id)}" required{seed_disabled}>
             guide_detail = ('<div class="guide-wait">Η αυτόματη σύνδεση είναι ενεργοποιημένη. '
                             'Αναμένεται επιβεβαίωση της κατάστασης σύνδεσης.</div>')
         elif pstart_disabled:
-            guide_detail = ('<div class="guide-wait">Αναμένονται οι απαιτούμενοι έλεγχοι. '
-                            'Η ενεργοποίηση παραμένει κλειδωμένη έως την επιβεβαίωσή τους.</div>')
+            guide_detail = ('<div class="guide-wait"><strong>Ολοκληρώσατε το δικό σας μέρος.</strong> '
+                            'Η Smart Pro κάνει τους τελικούς ελέγχους. Δεν χρειάζεται να κάνετε κάτι· '
+                            'μπορείτε να κλείσετε τη σελίδα.</div>')
         else:
             guide_detail = (
                 '<p class="guide-hint">Η εγκατάσταση είναι έτοιμη για τη μόνιμη ασφαλή σύνδεση.</p>'
@@ -7245,6 +7247,9 @@ main{{max-width:980px;padding:18px}}
 .guide-pair label{{font-size:13px;color:#e1f5ff}}.guide-pair input{{max-width:530px}}.guide-field-help{{color:#a9c0d0;font-size:12px;margin:5px 0 10px!important}}
 .guide-button{{background:linear-gradient(110deg,#36d9f5,#13abe1);border-radius:10px;padding:12px 18px;font-size:14px;color:#061a25;box-shadow:0 4px 20px #0de3ff1f}}
 .guide-button:disabled{{background:#426578;color:#d0dee8;box-shadow:none}}
+.guide-button.is-busy,.guide-button.is-busy:disabled{{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(110deg,#36d9f5,#13abe1);color:#061a25;opacity:.9;cursor:progress}}
+.guide-button.is-busy::before{{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spm-spin .8s linear infinite}}
+@keyframes spm-spin{{to{{transform:rotate(360deg)}}}}
 .guide-confirm{{display:flex;gap:10px;align-items:flex-start;line-height:1.5;font-weight:500;color:#dae9f6;margin:14px 0}}
 .guide-confirm input{{width:18px;height:18px;flex:0 0 auto;margin:2px 0 0}}
 .guide-foot{{border-top:1px solid #2a4355;padding:11px 23px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:#91aebd;font-size:11px}}
@@ -7306,7 +7311,7 @@ main{{max-width:1000px;padding:14px 18px 26px}}
 <div class="technical-archive-head"><h2>Τεχνικές λεπτομέρειες και διαγνωστικά</h2><button type="button" id="managed_archive_close" class="technical-archive-close">Κλείσιμο ×</button></div>
 <p class="guide-field-help">Ιστορικά εργαλεία συντήρησης. Οι παλιές ενέργειες παραμένουν κλειδωμένες και δεν επιτρέπεται πρόσβαση τεχνικού μόνο μέσω αυτής της προβολής.</p>
 <div class="customer-advanced-body">{technical_html}{local_evidence_html}{reuse_proof_html}</div></section>
-<div class="footer">Smart Pro System · Ασφαλής Managed υποστήριξη.</div>
+<div class="footer">Smart Pro System · Ασφαλής απομακρυσμένη υποστήριξη.</div>
 </main>
 <script>{UI_SCRIPT}</script>
 </body></html>'''

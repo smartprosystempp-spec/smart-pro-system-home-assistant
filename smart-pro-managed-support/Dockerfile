@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim
 
-ARG BUILD_VERSION="3.19.16"
+ARG BUILD_VERSION="3.19.17"
 ARG BUILD_ARCH
 
 RUN apt-get update \

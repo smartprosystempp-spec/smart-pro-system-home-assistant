@@ -1,3 +1,9 @@
+## 3.19.17 — Waiting state and whose turn
+
+- «Συνέχεια με τον κωδικό» and «Ολοκλήρωση ενεργοποίησης» show a waiting state and cannot be pressed twice.
+- After the code is accepted the page says the customer's part is done and Smart Pro completes the activation.
+- Footer text in Greek. Requires Broker 0.66.0 or later (accepts any 3.19.x from 3.19.11).
+
 ## 3.19.16 — Same look as Smart Pro System
 - Header like Smart Pro System 3.0.42: SP mark, title, bold installation ID next to the version, «← Εφαρμογές».
 - Status bar in two parts: «Απομακρυσμένη υποστήριξη» (Επιτρέπεται / Απαιτείται ενεργοποίηση / Δεν επιτρέπεται) | «Σύνδεση» (Ενεργή · αυτόματη επανασύνδεση, or the activation stage).
