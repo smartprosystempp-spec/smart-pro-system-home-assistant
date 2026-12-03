@@ -1,3 +1,8 @@
+## 3.0.45 — Final support account name, plain Greek service states
+
+- «Πρόσβαση Smart Pro» creates the account «Smart Pro Support» (username smartpro_support) instead of the PILOT name.
+- Secure connection / external access states in plain Greek (no Tunnel, Proxy, Public URL, runtime, provisioning).
+
 ## 3.0.44 — Managed Support row tells the truth
 
 - «Δικαίωμα» says «Περιλαμβάνεται στο πακέτο»; «Λειτουργία» says «Λειτουργεί» or «Δεν έχει εγκατασταθεί ακόμα».

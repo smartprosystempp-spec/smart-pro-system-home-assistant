@@ -25,8 +25,8 @@ from core_session_qa import SupervisorCoreSession, RoundTripError, _inventory
 
 CONTRACT = 'smart-pro-ha-admin-credential-handoff-v1'
 ADMIN_GROUP = 'system-admin'
-ACCOUNT_NAME = 'Smart Pro Managed Admin — PILOT'
-ACCOUNT_USERNAME = 'smartpro_managed_admin_pilot'
+ACCOUNT_NAME = 'Smart Pro Support'  # 3.0.45 (older test installs keep their PILOT account)
+ACCOUNT_USERNAME = 'smartpro_support'
 LOCAL_ONLY = True  # no remote login until access-policy readiness is separately reviewed
 TEST_ONLY = True
 INGRESS_PEER = ipaddress.ip_address('172.30.32.2')

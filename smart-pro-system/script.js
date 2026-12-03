@@ -410,16 +410,16 @@ function spsTunnelRuntimeLabel(runtime) {
     const proxyState = String(runtime.private_proxy_state || 'off');
     if (processState === 'not_installed') return ['Δεν έχει εγκατασταθεί', 'muted'];
     if (processState === 'stopped') return ['Εγκατεστημένο · Σταματημένο', 'attention'];
-    if (processState === 'error') return ['Σφάλμα add-on', 'bad'];
+    if (processState === 'error') return ['Σφάλμα εφαρμογής', 'bad'];
     if (processState === 'unavailable') return ['Δεν ήταν δυνατός ο έλεγχος', 'muted'];
     if (processState !== 'running') return ['Εγκατεστημένο · Άγνωστη κατάσταση', 'attention'];
-    if (transportState === 'connected' && proxyState === 'listening') return ['Tunnel συνδεδεμένο · Proxy ενεργό', 'good'];
-    if (transportState === 'connected') return ['Tunnel συνδεδεμένο · Proxy σε αναμονή', 'attention'];
-    if (transportState === 'starting' || transportState === 'up_no_handshake') return ['Tunnel εκκινεί · Αναμονή σύνδεσης', 'attention'];
-    if (transportState === 'handshake_stale') return ['Tunnel χρειάζεται έλεγχο', 'bad'];
-    if (transportState === 'failed') return ['Tunnel runtime σφάλμα', 'bad'];
-    if (transportState === 'identity_ready' || transportState === 'off' || transportState === 'stopped') return ['Add-on ενεργό · Tunnel ανενεργό', 'attention'];
-    return ['Add-on ενεργό · Runtime άγνωστο', 'attention'];
+    if (transportState === 'connected' && proxyState === 'listening') return ['Συνδεδεμένη', 'good'];
+    if (transportState === 'connected') return ['Συνδεδεμένη · ολοκληρώνεται', 'attention'];
+    if (transportState === 'starting' || transportState === 'up_no_handshake') return ['Ξεκινά · αναμονή σύνδεσης', 'attention'];
+    if (transportState === 'handshake_stale') return ['Χρειάζεται έλεγχο', 'bad'];
+    if (transportState === 'failed') return ['Σφάλμα σύνδεσης', 'bad'];
+    if (transportState === 'identity_ready' || transportState === 'off' || transportState === 'stopped') return ['Εφαρμογή ενεργή · χωρίς σύνδεση', 'attention'];
+    return ['Εφαρμογή ενεργή · άγνωστη κατάσταση', 'attention'];
 }
 
 function renderVNextOverview(status) {
@@ -448,7 +448,7 @@ function renderVNextOverview(status) {
     } else if (paidPlan) {
         if (mode) { mode.textContent = 'Συνδρομητική εγκατάσταση'; mode.dataset.tone = access.paid_services_active ? 'good' : 'attention'; }
         if (installationName) installationName.textContent = status.installation_name || status.installation_id || 'Συνδεδεμένη εγκατάσταση';
-        if (servicesNote) servicesNote.textContent = 'Οι παρακάτω καταστάσεις ξεχωρίζουν το πακέτο, την τρέχουσα πρόσβαση και το πραγματικό τοπικό runtime.';
+        if (servicesNote) servicesNote.textContent = '«Δικαίωμα» είναι τι περιλαμβάνει το πακέτο σας· «Λειτουργία» και «Κατάσταση» είναι τι λειτουργεί τώρα σε αυτή τη συσκευή.';
     } else if (standaloneActive) {
         if (mode) { mode.textContent = 'Standalone / εφάπαξ υπηρεσία'; mode.dataset.tone = 'info'; }
         if (installationName) installationName.textContent = status.installation_name || status.installation_id || 'Συνδεδεμένη εγκατάσταση';
@@ -505,11 +505,11 @@ function renderVNextOverview(status) {
     const tunnelState = String(external.tunnel_runtime || 'off');
     const gatewayState = String(external.gateway_state || 'not_configured');
     const portalPublicReady = external.portal_public_ready === true;
-    if ((portalPublicReady || registryState === 'active') && external.hostname) { externalLabel = 'Online · Public URL ενεργό'; externalTone = 'good'; }
-    else if (registryState && registryState !== 'unknown') { externalLabel = 'Provisioning · ' + registryState.replaceAll('_', ' '); externalTone = 'attention'; }
-    else if (tunnelState === 'connected' && gatewayState === 'private_ready') { externalLabel = 'Private tunnel έτοιμο · αναμονή public URL'; externalTone = 'attention'; }
-    else if (['starting','up_no_handshake','handshake_stale'].includes(tunnelState)) { externalLabel = 'Tunnel σε ρύθμιση · αναμονή provisioning'; externalTone = 'attention'; }
-    else if (external.entitlement_eligible === true) { externalLabel = 'Αγορασμένο · αναμονή provisioning'; externalTone = 'attention'; }
+    if ((portalPublicReady || registryState === 'active') && external.hostname) { externalLabel = 'Ενεργή · διαθέσιμη από παντού'; externalTone = 'good'; }
+    else if (registryState && registryState !== 'unknown') { externalLabel = 'Ετοιμάζεται'; externalTone = 'attention'; }
+    else if (tunnelState === 'connected' && gatewayState === 'private_ready') { externalLabel = 'Ετοιμάζεται · αναμονή διεύθυνσης'; externalTone = 'attention'; }
+    else if (['starting','up_no_handshake','handshake_stale'].includes(tunnelState)) { externalLabel = 'Ετοιμάζεται'; externalTone = 'attention'; }
+    else if (external.entitlement_eligible === true) { externalLabel = 'Αγορασμένο · ετοιμάζεται'; externalTone = 'attention'; }
     spsSetText('serviceExternalUrlState', externalLabel, externalTone);
     if (externalLink) {
         if ((portalPublicReady || registryState === 'active') && external.hostname) {
