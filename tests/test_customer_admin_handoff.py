@@ -73,7 +73,7 @@ class TestAccess(unittest.TestCase):
         def transport(_settings,endpoint,payload):
             sends.append((endpoint,payload))
             return {'contract':m.CONTRACT,'status':'received'}
-        def create(_):return {'username':'smartpro_managed_admin_pilot','password':'Z'*50,'id':'x'*32}
+        def create(_):return {'username':'smartpro_support','password':'Z'*50,'id':'x'*32}
         with mock.patch.object(m,'_marker_write') as marker, mock.patch.dict(os.environ,{'SUPERVISOR_TOKEN':'s'*36}):
             result=m.create_and_deliver({}, {},post=transport,create=create,seal_fn=lambda pub,plain:b'ENCRYPTED'+bytes(max(80,len(plain))),prepared=(settings,info))
         self.assertEqual(result,'enrolled_pending_portal_receipt')
