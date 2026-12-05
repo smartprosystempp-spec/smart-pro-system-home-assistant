@@ -1,3 +1,13 @@
+## 3.0.46 — Managed Support installs itself, one heartbeat per cycle
+
+- When the paid package includes remote support, Smart Pro System installs and starts
+  «Smart Pro Managed Support» automatically from the official Smart Pro repository
+  (the same way as the Tunnel). It grants nothing until the customer enters the Portal
+  code and Smart Pro confirms the device. Done once: a Managed Support the customer later
+  stops or removes is never touched again. A failed attempt waits 30 minutes.
+- The backup agent no longer marks every heartbeat as a change ('updated_at' is not
+  compared any more), so only one heartbeat is sent each cycle instead of two.
+
 ## 3.0.45 — Final support account name, plain Greek service states
 
 - «Πρόσβαση Smart Pro» creates the account «Smart Pro Support» (username smartpro_support) instead of the PILOT name.

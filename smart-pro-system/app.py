@@ -144,6 +144,12 @@ SMART_PRO_TUNNEL_RECOVERY_STATE_FILE = Path('/data/smart_pro_tunnel_recovery.jso
 SMART_PRO_TUNNEL_RECOVERY_STATE_LOCK = threading.RLock()
 SMART_PRO_TUNNEL_RECOVERY_WORKER_LOCK = threading.Lock()
 SMART_PRO_TUNNEL_RECOVERY_BACKOFF_SECONDS = 15 * 60
+# 3.0.46: Smart Pro Managed Support is installed and started automatically (like the Tunnel)
+# when the paid package includes remote support. It grants nothing until the customer enters
+# the Portal code and Smart Pro confirms the device.
+SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE = Path('/data/smart_pro_managed_support_autoinstall.json')
+SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_LOCK = threading.Lock()
+SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_BACKOFF_SECONDS = 30 * 60
 SMART_PRO_TUNNEL_OFFICIAL_REPOSITORY_URL = 'https://github.com/smartprosystempp-spec/smart-pro-system-home-assistant'
 SMART_PRO_TUNNEL_MIN_RECOVERY_VERSION = (0, 1, 7)
 
@@ -3352,12 +3358,15 @@ def _portal_maybe_process_managed_backup(response):
         'runtime_authority_present': runtime_authority_present,
         'storage_target_state': storage_target_state,
         'storage_target': storage_target,
-        'updated_at': int(time.time()),
     }
+    # 3.0.46: 'updated_at' is no longer part of the comparison. It always differed,
+    # so every heartbeat looked like a change and a second heartbeat was sent each cycle.
     for key, value in updates.items():
         if state.get(key) != value:
             state[key] = value
             changed = True
+    if changed:
+        state['updated_at'] = int(time.time())
     if changed:
         save_managed_backup_agent_state(state)
     if runtime_authority_present:
@@ -4409,6 +4418,10 @@ def send_portal_heartbeat():
         update_portal_subscription(connection, response, verified_at=connection['last_heartbeat'])
         save_portal_connection(connection)
         _schedule_smart_pro_tunnel_recovery(connection, external_portal_state)
+        try:
+            _schedule_managed_support_autoinstall(connection)
+        except Exception as exc:
+            print(f'[MANAGED] autoinstall scheduling skipped: {exc}', flush=True)
         # Heartbeat also migrates old installs and clears stale local request state.
         settings_patch = {}
         if connection.get('installation_id'):
@@ -5381,6 +5394,132 @@ def _schedule_smart_pro_tunnel_recovery(connection, external_portal_state):
         daemon=True,
     )
     thread.start()
+    return True
+
+
+def load_managed_support_autoinstall_state():
+    try:
+        if SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE.exists():
+            stored = json.loads(SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE.read_text(encoding='utf-8'))
+            if isinstance(stored, dict):
+                return stored
+    except Exception:
+        pass
+    return {'state': 'idle', 'reason_code': '', 'last_attempt_at': 0, 'slug_hint': ''}
+
+
+def save_managed_support_autoinstall_state(state):
+    try:
+        SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE.with_suffix('.tmp')
+        tmp.write_text(json.dumps(state, ensure_ascii=False), encoding='utf-8')
+        os.replace(tmp, SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE)
+        os.chmod(SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_STATE_FILE, 0o600)
+    except Exception as exc:
+        print(f'[MANAGED] autoinstall state save failed: {exc}', flush=True)
+
+
+def _managed_support_store_match():
+    """Exactly one 'Smart Pro Managed Support' from the official Smart Pro repository."""
+    store, error = _supervisor_api_json('/store', 'GET', timeout=20)
+    if error:
+        return None, 'store_' + error
+    if not isinstance(store, dict):
+        return None, 'store_invalid'
+    items = store.get('addons') if isinstance(store.get('addons'), list) else []
+    repositories = store.get('repositories') if isinstance(store.get('repositories'), list) else []
+    sources = {}
+    for repo in repositories:
+        if isinstance(repo, dict):
+            rslug = str(repo.get('slug', '') or '').strip().lower()
+            source = _smart_pro_tunnel_repository_source(repo.get('source'))
+            if rslug and source:
+                sources[rslug] = source
+    expected = _smart_pro_tunnel_repository_source(SMART_PRO_TUNNEL_OFFICIAL_REPOSITORY_URL)
+    matches = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        slug = str(item.get('slug', '') or '').strip().lower()
+        if str(item.get('name', '') or '').strip() != 'Smart Pro Managed Support':
+            continue
+        if not (slug == 'smart_pro_managed_support' or slug.endswith('_smart_pro_managed_support')):
+            continue
+        rslug = str(item.get('repository', '') or '').strip().lower()
+        if not rslug or sources.get(rslug) != expected:
+            continue
+        matches.append(item)
+    if len(matches) != 1:
+        return None, 'store_match_missing' if not matches else 'store_match_ambiguous'
+    return matches[0], ''
+
+
+def _managed_support_autoinstall_worker():
+    state = load_managed_support_autoinstall_state()
+    state.update({'state': 'installing', 'reason_code': 'store_lookup', 'last_attempt_at': int(time.time())})
+    save_managed_support_autoinstall_state(state)
+    try:
+        item, error = _managed_support_store_match()
+        if error or not isinstance(item, dict):
+            raise RuntimeError(error or 'store_match_missing')
+        slug = str(item.get('slug', '') or '').strip().lower()
+        state.update({'slug_hint': slug[-40:], 'reason_code': 'store_install_started'})
+        save_managed_support_autoinstall_state(state)
+        if not bool(item.get('installed', False)):
+            _, error = _supervisor_api_json(f'/store/addons/{slug}/install', 'POST', {'background': False}, timeout=240)
+            if error:
+                raise RuntimeError('install_' + error)
+        info, error = _supervisor_api_json(f'/addons/{slug}/info', 'GET', timeout=20)
+        if error or not isinstance(info, dict):
+            raise RuntimeError('post_install_info_' + (error or 'invalid'))
+        if str(info.get('name', '') or '').strip() != 'Smart Pro Managed Support':
+            raise RuntimeError('post_install_name_mismatch')
+        if str(info.get('state', '') or '').strip().lower() not in ('started', 'running'):
+            _, error = _supervisor_api_json(f'/addons/{slug}/start', 'POST', timeout=60)
+            if error:
+                raise RuntimeError('start_' + error)
+        state.update({'state': 'done', 'reason_code': 'installed_and_started', 'version': str(info.get('version', '') or '')[:32]})
+        save_managed_support_autoinstall_state(state)
+        managed_support_runtime_public_status._cache = None
+        print('[MANAGED] Smart Pro Managed Support installed and started automatically.', flush=True)
+    except Exception as exc:
+        state.update({'state': 'failed', 'reason_code': str(exc)[:80]})
+        save_managed_support_autoinstall_state(state)
+        print(f'[MANAGED] automatic install failed: {exc}', flush=True)
+    finally:
+        try:
+            SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_LOCK.release()
+        except RuntimeError:
+            pass
+
+
+def _schedule_managed_support_autoinstall(connection):
+    """Install + start Managed Support once, only for a verified paid package with remote support."""
+    if not isinstance(connection, dict):
+        return False
+    if not str(connection.get('installation_id', '') or '').strip() or not str(connection.get('installation_token', '') or '').strip():
+        return False
+    subscription = portal_subscription_public(connection)
+    if not bool(subscription.get('verification_valid', False)):
+        return False
+    entitlements = subscription.get('entitlements') if isinstance(subscription.get('entitlements'), dict) else {}
+    if not bool(entitlements.get('managed_remote_support', False)):
+        return False
+    state = load_managed_support_autoinstall_state()
+    # Done once: never re-install or restart a Managed Support the customer later stopped or removed.
+    if str(state.get('state', '') or '') == 'done':
+        return False
+    runtime = managed_support_runtime_public_status()
+    if bool(runtime.get('installed', False)) and str(state.get('state', '') or '') != 'failed':
+        state.update({'state': 'done', 'reason_code': 'already_installed'})
+        save_managed_support_autoinstall_state(state)
+        return False
+    if str(state.get('state', '') or '') == 'failed':
+        if int(time.time()) - int(state.get('last_attempt_at', 0) or 0) < SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_BACKOFF_SECONDS:
+            return False
+    if not SMART_PRO_MANAGED_SUPPORT_AUTOINSTALL_LOCK.acquire(blocking=False):
+        return False
+    threading.Thread(target=_managed_support_autoinstall_worker, name='smart-pro-managed-support-autoinstall', daemon=True).start()
     return True
 
 
