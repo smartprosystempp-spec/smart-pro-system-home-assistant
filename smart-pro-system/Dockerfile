@@ -1,34 +1,24 @@
-FROM alpine:latest
+FROM debian:bookworm-slim
 
-ARG BUILD_VERSION="0.0.0"
-ENV ADDON_VERSION="${BUILD_VERSION}"
+ARG BUILD_VERSION="3.19.18"
+ARG BUILD_ARCH
 
-RUN apk add --no-cache bash curl ca-certificates python3 py3-boto3 py3-pynacl
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        python3 \
+        util-linux \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY run.sh /
-COPY index.html /
-COPY style.css /
-COPY script.js /
-COPY customer_ui.css /
-COPY customer_ui.js /
-COPY recovery_verifier.py /
-COPY recovery_stage.py /
-COPY ha_credential_handoff_qa_agent.py /
-COPY sp_customer_admin_access.py /
-COPY sp_customer_admin_access.js /
-COPY ha_readback.py /
-COPY core_session_qa.py /
-COPY app.py /
-COPY sps_http_security.py /
+COPY run.sh /run.sh
+COPY app.py /opt/smart-pro/app.py
+RUN chmod 0755 /run.sh /opt/smart-pro/app.py
 
-# Additive UI inclusion at build time: the original index.html and business
-# logic remain byte-identical in the repository; fail the build if not included.
-RUN sed -i \
-  -e 's@</head>@<link rel="stylesheet" href="customer_ui.css?v=3047"></head>@' \
-  -e 's@</body>@<script defer src="customer_ui.js?v=3047"></script></body>@' \
-  /index.html \
-  && grep -q 'customer_ui.css?v=3047' /index.html \
-  && grep -q 'customer_ui.js?v=3047' /index.html \
-  && chmod a+x /run.sh
+ENV SMART_PRO_MANAGED_VERSION="${BUILD_VERSION}" \
+    SMART_PRO_MANAGED_ARCH="${BUILD_ARCH}"
+
+LABEL io.hass.version="${BUILD_VERSION}" \
+      io.hass.type="app" \
+      io.hass.arch="${BUILD_ARCH}"
 
 CMD [ "/run.sh" ]
