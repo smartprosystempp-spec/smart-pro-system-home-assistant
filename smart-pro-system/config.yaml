@@ -1,21 +1,43 @@
-name: "Smart Pro Managed Support"
-description: "Ασφαλής απομακρυσμένη υποστήριξη Smart Pro: ο τεχνικός συνδέεται μόνο όταν χρειάζεται, με σταθερή ταυτότητα και αυτόματη επανασύνδεση."
-version: "3.19.18"
-slug: "smart_pro_managed_support"
-arch:
-  - amd64
-  - aarch64
-image: "ghcr.io/smartprosystempp-spec/smart-pro-managed-support"
-startup: application
-boot: auto
-host_network: false
-url: "https://smart-pro-system.gr/remote-support/"
+name: "Smart Pro System"
+description: "Κέντρο σύνδεσης, κατάστασης και υπηρεσιών Smart Pro System για Home Assistant."
+version: "3.0.47"
+slug: "smart_pro_tools"
+init: false
+panel_icon: "mdi:home-cog"
+panel_title: "Smart Pro System"
+panel_admin: true
 ingress: true
-ingress_port: 8098
-panel_icon: "mdi:shield-check"
-panel_title: "Smart Pro Managed Support"
-panel_admin: false
+ingress_port: 8099
+host_network: false
+homeassistant_api: true
+hassio_api: true
+hassio_role: manager
+
 map:
   - type: share
-    read_only: true
-schema: false
+    read_only: false
+arch:
+  - aarch64
+  - amd64
+
+image: "ghcr.io/smartprosystempp-spec/smart-pro-system"
+
+options:
+  ha_token: ""
+  mesh_access_token: ""
+  portal_url: "https://smart-pro-system.gr"
+  portal_basic_username: ""
+  portal_basic_password: ""
+  managed_backup_s3_access_key: ""
+  managed_backup_s3_secret_key: ""
+  ha_credential_handoff_qa_enabled: false
+
+schema:
+  ha_token: password
+  mesh_access_token: password
+  portal_url: str
+  portal_basic_username: str
+  portal_basic_password: password
+  managed_backup_s3_access_key: password
+  managed_backup_s3_secret_key: password
+  ha_credential_handoff_qa_enabled: bool

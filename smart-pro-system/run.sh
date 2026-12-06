@@ -1,20 +1,19 @@
 #!/bin/sh
-set -eu
 
-VERSION="${SMART_PRO_MANAGED_VERSION:-3.19.18}"
-PORT="8098"
+printf '%s\n' "[INFO] Ανάγνωση ρυθμίσεων από το Χρηματοκιβώτιο..."
+HA_TOKEN=$(python3 -c "import json; print(json.load(open('/data/options.json')).get('ha_token', ''))")
 
-umask 077
-ulimit -c 0 2>/dev/null || true
+if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
+  printf '%s\n' "[INFO] Διαθέσιμο ασφαλές scoped Home Assistant API credential από το Supervisor."
+  printf '%s\n' "[INFO] Δεν απαιτείται χειροκίνητο Home Assistant Long-Lived Access Token."
+elif [ -n "$HA_TOKEN" ]; then
+  printf '%s\n' "[INFO] Χρήση ρυθμισμένου Home Assistant Token ως compatibility fallback."
+else
+  printf '%s\n' "[ΠΡΟΕΙΔΟΠΟΙΗΣΗ] Δεν βρέθηκε διαθέσιμο Home Assistant API credential."
+fi
 
-echo "===================================================="
-echo "  Smart Pro Managed Support"
-echo "===================================================="
-echo "Κατάσταση: PER-INSTALLATION TARGET RUNTIME + DEDICATED API GATEWAY ${VERSION}"
-echo "Το Ingress UI ακούει μόνο στο εσωτερικό port ${PORT}."
-echo "Ενεργά: verified per-installation target runtime + unattended renewable leases + dedicated Smart Pro API gateway endpoint."
-echo "Broker endpoint: https://api.smart-pro-system.gr/wp-json/smart-pro-remote/v1 — machine-to-machine μόνο. Identity/runtime source παραμένουν TARGET."
-echo "Checkpoint 3.19.11: stable version-independent action gate; Active Terminal relay termination pilot unchanged πάνω στο verified Managed lifecycle (amd64 + aarch64). Η αυτόματη επανασύνδεση χρησιμοποιεί μόνο reuse-only stable identity. Τα ιστορικά εργαλεία παραμένουν κλειδωμένα. Ανενεργά: MeshAgent -install, service/systemd persistence, technician web/Terminal/Files/Desktop authorization."
-echo "===================================================="
+printf '%s\n' "[INFO] Τα Home Assistant API credentials παραμένουν μόνο στην πλευρά του server."
+printf '%s\n' "[INFO] Εκκίνηση Smart Pro System..."
 
-exec python3 /opt/smart-pro/app.py
+python3 -u ha_credential_handoff_qa_agent.py &
+exec python3 -u app.py
