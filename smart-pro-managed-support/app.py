@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.18")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.19")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
 BROKER_BASE = os.environ.get(
@@ -143,7 +143,14 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19")
+
+
+def _general_line_version(version):
+    """3.19.19: any exact 3.19.x from 3.19.11 on uses the general route (same rule as Broker 0.66.0),
+    so a new release can never fall back to the legacy migration path because a list was not updated."""
+    m = re.fullmatch(r"3\.19\.(\d{1,4})", str(version or ""))
+    return bool(m) and int(m.group(1)) >= 11 or str(version or "") in GENERAL_FIRST_SEED_VERSION
 # Legacy pilots retain their prior 3.19.6 code paths even in a local test import.
 
 FIRST_SEED_PILOT_ARCH = "amd64"
@@ -2699,7 +2706,7 @@ def _execution_settings_material(identity):
     material = {'raw':raw,'fields':fields,'agent_label':agent_label,'sha256':sha,'bytes':len(raw)}
     assisted_first = assisted_first_seed_scope(identity)
     assisted_reuse = VERSION == '3.19.9' and identity['installation_id'] == 'ID-56674' and ARCH == 'amd64'
-    manual_general = VERSION in ('3.19.10', *GENERAL_FIRST_SEED_VERSION)
+    manual_general = VERSION == '3.19.10' or _general_line_version(VERSION)
     if identity['installation_id'] == DIRECT_SEED_PILOT_INSTALLATION or assisted_first or assisted_reuse or manual_general:
         expected_group = f"Smart Pro Managed — {identity['installation_id']}"
         if _safe_str(fields.get('MeshName'), 200) != expected_group:
@@ -2736,7 +2743,7 @@ def _persistent_settings_material(identity, persisted_identity):
     # reuses its OWN exact per-installation settings. The legacy migration validator
     # requires a preexisting binding, so it is NOT applicable to initial binding.
     # Fresh verified Broker source + persisted identity hash prevent a new seed.
-    if VERSION in ('3.19.10', *GENERAL_FIRST_SEED_VERSION) and source == 'target':
+    if (VERSION == '3.19.10' or _general_line_version(VERSION)) and source == 'target':
         material = _execution_settings_material(identity)
         expected_group = f"Smart Pro Managed — {identity['installation_id']}"
         if material.get('runtime_source') != 'target' or material.get('target_group_name') != expected_group:
@@ -3544,7 +3551,7 @@ def assisted_first_seed_scope(identity=None):
     installation = _safe_str((identity or {}).get('installation_id'), 100).upper()
     if re.fullmatch(r'ID-[0-9]{5}', installation) is None:
         return False
-    if VERSION in GENERAL_FIRST_SEED_VERSION:
+    if _general_line_version(VERSION):
         return True  # No installation-specific allow-list in the new contract.
     return (VERSION == ASSISTED_FIRST_SEED_VERSION
             and installation not in (FIRST_SEED_PILOT_INSTALLATION, DIRECT_SEED_PILOT_INSTALLATION))

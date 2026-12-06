@@ -1,3 +1,10 @@
+## 3.19.19 — Version rule like the Broker
+
+- Any exact Managed Support 3.19.x from 3.19.11 on uses the general first-enrollment / reconnect route (the same rule
+  as Broker 0.66.0). A new release can no longer fall back to the legacy group-migration path because a version list
+  was not updated (seen on QA 66: `sprsb_group_migration_shared_source_not_ready` after an update).
+- Includes everything from 3.19.18.
+
 ## 3.19.18 — Plain Greek messages, page moves on by itself
 
 - Messages after each activation step in plain Greek (no «identity», «server-side», «unattended Managed runtime»,
