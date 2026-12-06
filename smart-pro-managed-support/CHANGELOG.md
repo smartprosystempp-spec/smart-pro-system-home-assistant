@@ -1,3 +1,11 @@
+## 3.19.18 — Plain Greek messages, page moves on by itself
+
+- Messages after each activation step in plain Greek (no «identity», «server-side», «unattended Managed runtime»,
+  «local policy», «Broker authorization», «Technician actions»).
+- After «Έναρξη πρώτης σύνδεσης» the page refreshes itself every few seconds, so the last step appears without a manual reload.
+- «Πειραματικό» label removed from the Home Assistant app store; Greek description.
+- 3.19.18 added to the general first-enrollment versions. Works with Broker 0.66.0 (accepts any 3.19.x from 3.19.11).
+
 ## 3.19.17 — Waiting state and whose turn
 
 - «Συνέχεια με τον κωδικό» and «Ολοκλήρωση ενεργοποίησης» show a waiting state and cannot be pressed twice.

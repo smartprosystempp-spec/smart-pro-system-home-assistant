@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.17")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.18")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
 BROKER_BASE = os.environ.get(
@@ -143,7 +143,7 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18")
 # Legacy pilots retain their prior 3.19.6 code paths even in a local test import.
 
 FIRST_SEED_PILOT_ARCH = "amd64"
@@ -913,7 +913,7 @@ def pair_with_broker(pairing_code):
         state="paired_waiting_heartbeat",
         authorized_server=False,
         reason_code="paired_waiting_heartbeat",
-        reason="Η Managed ταυτότητα αποθηκεύτηκε. Γίνεται server-side επαλήθευση.",
+        reason="Ο κωδικός έγινε δεκτός. Γίνεται επιβεβαίωση από τη Smart Pro.",
         valid_until=0,
         node_id=node_id,
         installation_id=installation_id,
@@ -6434,7 +6434,7 @@ def render_page(local_snapshot, notice="", notice_kind="info"):
         ready, seed_reason = first_seed_pilot_readiness()
         scope_id = identity['installation_id']
         seeded_state = get_mesh_identity_status(identity).get('state')
-        attempt_label = 'Αναμονή ρητής εκτέλεσης' if ready else ('MeshAgent identity READY — δεν επιτρέπεται νέα δημιουργία' if seeded_state == 'ready' else seed_reason)
+        attempt_label = 'Έτοιμο για την πρώτη σύνδεση' if ready else ('Η πρώτη σύνδεση έχει ήδη γίνει' if seeded_state == 'ready' else seed_reason)
         seed_disabled = '' if ready else ' disabled'
         first_seed_html = f'''<div class="guide-seed">
 <div class="guide-hint">{esc(attempt_label)}</div>
@@ -7215,8 +7215,10 @@ value="{esc(scope_id)}" required{seed_disabled}>
         diagnostics_section + identity_section + recovery_section + history_section + detail_section
     )
 
+    # 3.19.18: while the first secure connection runs, the page refreshes itself so the customer sees the next step.
+    auto_refresh_meta = '<meta http-equiv="refresh" content="6;url=./">' if notice_kind == 'progress' else ''
     return f'''<!doctype html>
-<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{auto_refresh_meta}
 <title>Smart Pro Managed Support</title>
 <style>
 :root{{color-scheme:dark}}*{{box-sizing:border-box}}body{{margin:0;background:#10151d;color:#eef5ff;font:14px/1.5 Arial,Helvetica,sans-serif}}main{{max-width:1040px;margin:0 auto;padding:24px}}.hero{{background:#172231;border:1px solid #2c4158;border-radius:16px;padding:22px;margin-bottom:16px}}h1{{margin:0 0 5px;font-size:27px}}h2{{margin:0 0 10px;font-size:18px}}.sub{{color:#aab9ca}}.badge{{display:inline-block;margin-top:14px;padding:8px 12px;border-radius:999px;font-weight:700}}.ok{{background:#173a2a;color:#9ff0bd;border:1px solid #2c7750}}.bad{{background:#442128;color:#ffb5c0;border:1px solid #8c3d4d}}.warn{{background:#43381a;color:#ffe49a;border:1px solid #8b7331}}.note{{margin-top:15px;padding:13px 15px;border-radius:10px;background:#12293a;border:1px solid #245473;color:#cfeeff}}.notice{{margin:0 0 16px;padding:12px 14px;border-radius:10px}}.notice-ok{{background:#173a2a;border:1px solid #2c7750;color:#bdf7d0}}.notice-bad{{background:#442128;border:1px solid #8c3d4d;color:#ffd0d6}}.notice-info{{background:#12293a;border:1px solid #245473;color:#cfeeff}}.grid,.status-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}.card,.pairbox,.current-state{{background:#171d26;border:1px solid #293646;border-radius:12px;padding:15px}}.current-state{{margin:16px 0;padding:18px}}.section-heading{{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}}.eyebrow{{font-size:11px;text-transform:uppercase;letter-spacing:.75px;color:#8fa1b5;margin-bottom:3px}}.version-chip{{white-space:nowrap;padding:6px 9px;border-radius:999px;background:#111821;border:1px solid #304258;color:#b8c9da;font-size:12px}}.k{{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#8fa1b5}}.v{{font-size:15px;font-weight:700;margin-top:4px;overflow-wrap:anywhere}}.pairbox{{margin:14px 0}}.operational-card{{border-color:#2c7750;box-shadow:0 0 0 1px rgba(44,119,80,.12)}}.pairbox p{{color:#b7c5d5}}.status-pill{{white-space:nowrap;padding:6px 9px;border-radius:999px;font-size:12px;font-weight:700}}.status-on{{background:#173a2a;color:#9ff0bd;border:1px solid #2c7750}}.status-paused{{background:#43381a;color:#ffe49a;border:1px solid #8b7331}}.runtime-actions{{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}}.runtime-actions form{{margin:0}}.runtime-actions button{{margin-top:0}}.action-primary{{background:#19aee8;color:#06131b}}.action-pause{{background:#8a651f;color:#fff1bd}}.runtime-tech{{margin-top:14px;border-top:1px solid #293646;padding-top:12px}}.runtime-tech>summary{{cursor:pointer;font-weight:800;color:#c9d9e8;list-style:none}}.runtime-tech>summary::-webkit-details-marker{{display:none}}.runtime-tech>summary:after{{content:' ＋';color:#8fa1b5}}.runtime-tech[open]>summary:after{{content:' −'}}label{{display:block;font-weight:700;margin:12px 0 6px}}input{{width:100%;max-width:460px;padding:11px 12px;border-radius:8px;border:1px solid #3b4c60;background:#0f151d;color:#fff;font:inherit}}button{{display:block;margin-top:12px;border:0;border-radius:8px;padding:10px 14px;background:#19aee8;color:#06131b;font-weight:800;cursor:pointer}}button:disabled,input:disabled{{opacity:.5;cursor:not-allowed}}code{{color:#9fdfff}}.mini-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}}.mini-grid div{{background:#111821;border:1px solid #28384a;border-radius:9px;padding:10px}}.mini-grid span{{display:block;color:#8fa1b5;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}}.mini-grid strong{{overflow-wrap:anywhere}}.next-action{{margin-top:14px;padding:12px 14px;border-radius:10px;background:#12293a;border:1px solid #245473}}.next-action span{{display:block;color:#8fa1b5;font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}}.tool-section{{margin:14px 0;border:1px solid #293646;border-radius:12px;background:#141b24;overflow:hidden}}.tool-section>summary{{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;cursor:pointer;font-weight:800;list-style:none}}.tool-section>summary::-webkit-details-marker{{display:none}}.tool-section>summary:after{{content:'＋';font-size:18px;color:#8fa1b5}}.tool-section[open]>summary:after{{content:'−'}}.tool-section>summary small{{margin-left:auto;color:#8fa1b5;font-weight:600;font-size:11px}}.section-intro{{padding:0 16px 14px;color:#9eb0c4;border-bottom:1px solid #253444}}.section-body{{padding:2px 14px 14px}}.tool-guide{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px;padding:10px;border-radius:9px;background:#101720;border:1px solid #27384a}}.tool-guide div{{min-width:0}}.tool-guide-wide{{grid-column:1/-1}}.tool-guide span{{display:block;color:#7f91a6;font-size:10px;text-transform:uppercase;letter-spacing:.55px;margin-bottom:2px}}.tool-guide strong{{display:block;color:#c8d5e3;font-size:12px;font-weight:650;overflow-wrap:anywhere}}.tool-lock{{margin:8px 0 12px;padding:9px 11px;border-radius:8px;background:#362f18;border:1px solid #6d5c26;color:#ffe49a;font-size:12px}}.archive-banner{{margin:16px 0;padding:12px 14px;border-radius:10px;background:#181f29;border:1px solid #34465a;color:#b8c7d7}}.footer{{margin-top:18px;color:#7f91a6;font-size:12px}}@media(max-width:650px){{main{{padding:14px}}.grid,.status-grid,.mini-grid,.tool-guide{{grid-template-columns:1fr}}.tool-guide-wide{{grid-column:auto}}.section-heading{{display:block}}.version-chip{{display:inline-block;margin-top:8px}}.tool-section>summary{{align-items:flex-start;flex-wrap:wrap}}.tool-section>summary small{{width:100%;margin:2px 0 0}}.runtime-actions{{display:block}}.runtime-actions form+form{{margin-top:8px}}}}
@@ -7635,7 +7637,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 request_first_seed_pilot()
-                self._send(202, render_page(read_policy(), "Ζητήθηκε η μία ελεγχόμενη πρώτη δημιουργία identity. Δεν ενεργοποιήθηκε μόνιμη σύνδεση. Ελέγξτε αποτέλεσμα και σταθερή ταυτότητα πριν από οποιαδήποτε επόμενη ενέργεια.", "info"), "text/html; charset=utf-8")
+                self._send(202, render_page(read_policy(), "Η πρώτη ασφαλής σύνδεση ξεκίνησε. Η σελίδα ανανεώνεται μόνη της· σε λίγα δευτερόλεπτα θα εμφανιστεί το τελευταίο βήμα.", "progress"), "text/html; charset=utf-8")
             except RuntimeError as exc:
                 message = str(exc).partition('|')[2] or "Η πρώτη δημιουργία identity μπλοκαρίστηκε."
                 self._send(409, render_page(read_policy(), message, "bad"), "text/html; charset=utf-8")
@@ -7651,7 +7653,7 @@ class Handler(BaseHTTPRequestHandler):
             code = (form.get("pairing_code") or [""])[0]
             try:
                 pair_with_broker(code)
-                self._send(200, render_page(read_policy(), "Η Managed identity ενεργοποιήθηκε και έγινε η πρώτη server-side επαλήθευση.", "ok"), "text/html; charset=utf-8")
+                self._send(200, render_page(read_policy(), "Ο κωδικός έγινε δεκτός. Συνεχίστε με την πρώτη ασφαλή σύνδεση πιο κάτω.", "ok"), "text/html; charset=utf-8")
             except RuntimeError as exc:
                 text = str(exc)
                 _, _, message = text.partition("|")
@@ -7813,7 +7815,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 save_unattended_control(True, 'admin_enabled')
                 start_persistent_runtime()
-                self._send(202, render_page(read_policy(), "Το unattended Managed runtime ενεργοποιήθηκε και ξεκίνησε με την ΙΔΙΑ σταθερή συσκευή. Από εδώ και πέρα το add-on μπορεί να το επαναφέρει αυτόματα μετά από restart, μόνο όταν local policy και Broker authorization είναι έγκυρα. Technician actions παραμένουν κλειστά.", "info"), "text/html; charset=utf-8")
+                self._send(202, render_page(read_policy(), "Η απομακρυσμένη υποστήριξη ενεργοποιήθηκε. Η Smart Pro συνδέεται μόνο όταν χρειάζεται για εργασία στην εγκατάστασή σας· τίποτα δεν ξεκινά χωρίς αίτημα. Δεν χρειάζεται κάτι άλλο από εσάς εδώ.", "ok"), "text/html; charset=utf-8")
             except RuntimeError as exc:
                 save_unattended_control(False, 'enable_start_failed')
                 message = str(exc).partition('|')[2] or "Δεν ήταν δυνατή η ενεργοποίηση του unattended Managed runtime."

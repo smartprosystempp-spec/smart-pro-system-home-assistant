@@ -1,6 +1,6 @@
 name: "Smart Pro Managed Support"
-description: "Ασφαλής Managed υποστήριξη Smart Pro System με σταθερή ταυτότητα, αυτόματη επανασύνδεση και τεκμηριωμένα διαγνωστικά."
-version: "3.19.17"
+description: "Ασφαλής απομακρυσμένη υποστήριξη Smart Pro: ο τεχνικός συνδέεται μόνο όταν χρειάζεται, με σταθερή ταυτότητα και αυτόματη επανασύνδεση."
+version: "3.19.18"
 slug: "smart_pro_managed_support"
 arch:
   - amd64
@@ -9,7 +9,6 @@ image: "ghcr.io/smartprosystempp-spec/smart-pro-managed-support"
 startup: application
 boot: auto
 host_network: false
-stage: experimental
 url: "https://smart-pro-system.gr/remote-support/"
 ingress: true
 ingress_port: 8098
