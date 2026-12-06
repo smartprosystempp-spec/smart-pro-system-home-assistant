@@ -48,7 +48,7 @@
     overlay.setAttribute('aria-hidden','true');
     const dialog = document.createElement('div');
     dialog.className = 'sps-admin-dialog';
-    dialog.innerHTML = '<div class="sps-admin-head"><div><span class="sps-eyebrow">Ρητή έγκριση ιδιοκτήτη</span><h2 id="sps-admin-title">Πρόσβαση Smart Pro</h2><p>Ξεχωριστός λογαριασμός διαχειριστή, μόνο με την έγκρισή σας.</p></div><button type="button" class="sps-modal-close" aria-label="Κλείσιμο">✕</button></div><div class="sps-admin-content"><p class="sps-admin-explainer">Ο προσωπικός σας λογαριασμός Home Assistant δεν αλλάζει. Η υπάρχουσα διαδικασία ελέγχει την έγκριση και την παράδοση των στοιχείων με ασφάλεια.</p><div id="sps-admin-mount"></div></div>';
+    dialog.innerHTML = '<div class="sps-admin-head"><div><span class="sps-eyebrow">Μόνο με την έγκρισή σας</span><h2 id="sps-admin-title">Πρόσβαση Smart Pro</h2><p>Ξεχωριστός λογαριασμός διαχειριστή, μόνο με την έγκρισή σας.</p></div><button type="button" class="sps-modal-close" aria-label="Κλείσιμο">✕</button></div><div class="sps-admin-content"><p class="sps-admin-explainer">Η Smart Pro αποκτά δικό της λογαριασμό διαχειριστή, ώστε να σας εξυπηρετεί χωρίς να χρειάζεται ποτέ τους δικούς σας κωδικούς. Ο προσωπικός σας λογαριασμός δεν αλλάζει.</p><div id="sps-admin-mount"></div></div>';
     overlay.append(dialog);
     body.append(overlay);
     dialog.querySelector('#sps-admin-mount').append(adminCard);
@@ -350,13 +350,13 @@
         accessRow.addEventListener('click', () => adminButton.click());
         const accessState = accessRow.querySelector('.sps-access-state');
         const paintAccess = () => {
-          const buttons = Array.from(adminCard.querySelectorAll('button'));
-          const action = buttons.find((b) => /Ενεργοποίηση πρόσβασης|Ανάκληση πρόσβασης/.test(b.textContent || ''));
-          const visible = action && action.offsetParent !== null;
-          const text = visible ? String(action.textContent || '') : '';
-          if (text.includes('Ανάκληση')) { accessState.textContent = 'Ενεργή'; accessState.dataset.tone = 'good'; }
-          else if (text.includes('Ενεργοποίηση')) { accessState.textContent = 'Δεν έχει δοθεί'; accessState.dataset.tone = 'muted'; }
-          else { accessState.textContent = '—'; accessState.dataset.tone = 'muted'; }
+          // 3.0.47: read the card's own status line — it is correct even while the popup is closed.
+          const statusEl = adminCard.querySelector('[role="status"]');
+          const st = statusEl ? String(statusEl.textContent || '') : '';
+          if (/είναι ενεργή|ενεργοποιήθηκε και τα στοιχεία/.test(st)) { accessState.textContent = 'Ενεργή'; accessState.dataset.tone = 'good'; }
+          else if (/δεν έχει ενεργοποιηθεί|ανακλήθηκε/.test(st)) { accessState.textContent = 'Δεν έχει δοθεί'; accessState.dataset.tone = 'muted'; }
+          else if (/Έλεγχος/.test(st)) { accessState.textContent = 'Έλεγχος…'; accessState.dataset.tone = 'muted'; }
+          else { accessState.textContent = 'Χρειάζεται έλεγχο'; accessState.dataset.tone = 'attention'; }
         };
         paintAccess();
         new MutationObserver(paintAccess).observe(adminCard, {attributes:true, childList:true, characterData:true, subtree:true});

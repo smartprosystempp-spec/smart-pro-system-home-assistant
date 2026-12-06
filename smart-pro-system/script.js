@@ -444,7 +444,7 @@ function renderVNextOverview(status) {
         if (installationName) installationName.textContent = status.installation_name || status.installation_id || 'Συνδεδεμένη εγκατάσταση';
         if (servicesNote) servicesNote.textContent = standaloneActive
             ? 'Η δοκιμαστική περίοδος παραμένει ενεργή. Οι αγορασμένες standalone υπηρεσίες εμφανίζονται και λειτουργούν ανεξάρτητα από τα Trial benefits.'
-            : 'Η δοκιμαστική περίοδος είναι onboarding κατάσταση και δεν ισοδυναμεί με πληρωμένο πακέτο.';
+            : 'Η δοκιμαστική περίοδος σάς δίνει χρόνο να γνωρίσετε το Smart Pro System. Η απομακρυσμένη υποστήριξη και τα αντίγραφα ενεργοποιούνται με την επιλογή πακέτου στο Portal.';
     } else if (paidPlan) {
         if (mode) { mode.textContent = 'Συνδρομητική εγκατάσταση'; mode.dataset.tone = access.paid_services_active ? 'good' : 'attention'; }
         if (installationName) installationName.textContent = status.installation_name || status.installation_id || 'Συνδεδεμένη εγκατάσταση';
@@ -459,7 +459,11 @@ function renderVNextOverview(status) {
         if (servicesNote) servicesNote.textContent = 'Η εγκατάσταση είναι συνδεδεμένη, αλλά δεν υπάρχει ενεργό πληρωμένο πακέτο ή standalone υπηρεσία.';
     }
 
-    const managedRuntime = spsRuntimeLabel(status.managed_support_runtime || {});
+    let managedRuntime = spsRuntimeLabel(status.managed_support_runtime || {});
+    // 3.0.47: before a package that includes it, «not installed» is expected — neutral, not a warning.
+    if (String((status.managed_support_runtime || {}).state || '') === 'not_installed' && !(paidPlan && ((subscription.package_entitlements || {}).managed_remote_support === true))) {
+        managedRuntime = ['Μετά την επιλογή πακέτου', 'muted'];
+    }
     const tunnelRuntime = spsTunnelRuntimeLabel(status.smart_pro_tunnel_runtime || {});
     const entitlements = (subscription && subscription.entitlements) || {};
     const packageEntitlements = (subscription && subscription.package_entitlements) || {};
@@ -1253,7 +1257,7 @@ async function fetchRealHomeData() {
         const backupList = document.getElementById('backupList');
         if (backupList) { if (backupDates.length > 0) backupList.innerHTML = backupDates.map(d => `<div>${d}</div>`).join(''); else backupList.innerHTML = `<span style="color:var(--text-muted);">Δεν βρέθηκε αισθητήρας</span>`; }
         const updateBox = document.getElementById('updateHealth'); const updateIcon = document.getElementById('updateIcon'); const updateText = document.getElementById('updateText');
-        if (updateBox && updatesPending > 0) { updateBox.className = 'health-row warning'; updateIcon.innerText = '⚠️'; updateText.innerText = 'Εκκρεμούν ' + updatesPending + ' Ενημερώσεις'; } 
+        if (updateBox && updatesPending > 0) { updateBox.className = 'health-row warning'; updateIcon.innerText = '⚠️'; updateText.innerText = updatesPending === 1 ? 'Υπάρχει 1 διαθέσιμη ενημέρωση στο Home Assistant' : 'Υπάρχουν ' + updatesPending + ' διαθέσιμες ενημερώσεις στο Home Assistant'; } 
         else if (updateBox) { updateBox.className = 'health-row'; updateIcon.innerText = '✔️'; updateText.innerText = 'Λογισμικό Ενημερωμένο'; }
     } catch (error) { console.error(error); }
 }

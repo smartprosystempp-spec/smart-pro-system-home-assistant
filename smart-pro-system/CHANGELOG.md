@@ -1,3 +1,14 @@
+## 3.0.47 — Clearer «Πρόσβαση Smart Pro», calm trial screen
+
+- «Πρόσβαση Smart Pro»: the row shows «Ενεργή» / «Δεν έχει δοθεί» even while the popup is closed (no more «—»).
+  After activation the popup says plainly that nothing else is needed.
+- Revoking is a separate, deliberate step: a «Θέλω να ανακαλέσω την πρόσβαση…» link opens a red
+  «Ανάκληση πρόσβασης» button with its own explanation — never the same blue button as activating.
+- Shorter popup text without repetitions.
+- Remote support «not installed» before a package that includes it is shown as «Μετά την επιλογή πακέτου» (neutral, not orange).
+- Trial note in plain Greek (no «onboarding»); Home Assistant updates line reads «Υπάρχει 1 διαθέσιμη ενημέρωση…».
+- script.js / customer_ui cache version bumped.
+
 ## 3.0.46 — Managed Support installs itself, one heartbeat per cycle
 
 - When the paid package includes remote support, Smart Pro System installs and starts
