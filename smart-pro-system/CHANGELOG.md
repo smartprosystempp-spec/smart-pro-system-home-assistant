@@ -1,3 +1,10 @@
+## 3.0.48 — «Πρόσβαση Smart Pro» only after remote support is active
+
+- A new Smart Pro admin account can be created only when the package includes remote support and
+  Smart Pro Managed Support is running (checked on the server, not only in the page).
+- Before that the popup and the «Σύστημα» row show «Μετά την ενεργοποίηση υποστήριξης» with a short explanation.
+- Revoking an existing account always stays possible.
+
 ## 3.0.47 — Clearer «Πρόσβαση Smart Pro», calm trial screen
 
 - «Πρόσβαση Smart Pro»: the row shows «Ενεργή» / «Δεν έχει δοθεί» even while the popup is closed (no more «—»).

@@ -264,7 +264,7 @@ def _respond(handler,code,payload):
     handler.end_headers();handler.wfile.write(body)
 
 
-def status(handler,connection):
+def status(handler,connection,activate_allowed=True):
     try:
         identity=admin_identity(handler)
         settings=paired_settings(connection,_read_options())
@@ -275,6 +275,10 @@ def status(handler,connection):
             if marker.get('user_id')!=u['id'] or marker.get('installation_id')!=settings[1]:state='undelivered_revoke_only'
             else:state='active'
         operation='revoke' if state in ('active','incomplete','undelivered_revoke_only') else 'activate'
+        # 3.0.48: a new admin account only after remote support is active (revoke always stays possible).
+        if operation=='activate' and not activate_allowed:
+            _respond(handler,200,{'status':'not_eligible','paired':True,'operation':'none','consent_token':'','version':'3.0.30-pilot'})
+            return
         permission = state not in ('review_required',)
         proof=_issue(identity,operation) if permission else ''
         _respond(handler,200,{'status':state,'paired':True,'operation':operation if permission else 'none','consent_token':proof,'version':'3.0.30-pilot'})
@@ -290,7 +294,7 @@ def _read_options():
     except (OSError,ValueError):return {}
 
 
-def action(handler,connection):
+def action(handler,connection,activate_allowed=True):
     try:
         identity=admin_identity(handler)
         if not strict_origin(handler.headers):raise AccessError('origin_denied_no_write')
@@ -301,6 +305,7 @@ def action(handler,connection):
         if not isinstance(data,dict) or set(data)!= {'operation','consent_token','confirmation'}:raise AccessError('invalid_request_no_write')
         operation=data['operation'];proof=data['consent_token'];confirmation=data['confirmation']
         if operation not in ('activate','revoke') or not isinstance(proof,str) or len(proof)>100 or not isinstance(confirmation,str):raise AccessError('invalid_request_no_write')
+        if operation=='activate' and not activate_allowed:raise AccessError('not_eligible_no_write')
         expected='ΕΓΚΡΙΝΩ' if operation=='activate' else 'ΑΝΑΚΛΗΣΗ'
         if confirmation!=expected or not _consume(identity,operation,proof):raise AccessError('approval_denied_no_write')
         if operation=='activate':

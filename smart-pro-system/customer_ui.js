@@ -355,6 +355,7 @@
           const st = statusEl ? String(statusEl.textContent || '') : '';
           if (/είναι ενεργή|ενεργοποιήθηκε και τα στοιχεία/.test(st)) { accessState.textContent = 'Ενεργή'; accessState.dataset.tone = 'good'; }
           else if (/δεν έχει ενεργοποιηθεί|ανακλήθηκε/.test(st)) { accessState.textContent = 'Δεν έχει δοθεί'; accessState.dataset.tone = 'muted'; }
+          else if (/Διαθέσιμο μετά την ενεργοποίηση/.test(st)) { accessState.textContent = 'Μετά την ενεργοποίηση υποστήριξης'; accessState.dataset.tone = 'muted'; }
           else if (/Έλεγχος/.test(st)) { accessState.textContent = 'Έλεγχος…'; accessState.dataset.tone = 'muted'; }
           else { accessState.textContent = 'Χρειάζεται έλεγχο'; accessState.dataset.tone = 'attention'; }
         };

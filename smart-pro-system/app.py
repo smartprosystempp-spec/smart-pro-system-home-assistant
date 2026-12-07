@@ -1127,6 +1127,17 @@ def subscription_entitlement_allowed(entitlement_key, tech_config=None):
     return bool(subscription_service_access(entitlement_key, tech_config).get('allowed'))
 
 
+def customer_admin_access_activate_allowed():
+    """3.0.48: «Πρόσβαση Smart Pro» can be granted only when the package includes remote support
+    and Smart Pro Managed Support is running. Revoking an existing account is always allowed."""
+    try:
+        if not subscription_entitlement_allowed('managed_remote_support'):
+            return False
+        return bool(managed_support_runtime_public_status().get('running'))
+    except Exception:
+        return False
+
+
 def _managed_policy_min_deadline(*values):
     deadlines = []
     for value in values:
@@ -7985,7 +7996,7 @@ class MyHandler(http.server.SimpleHTTPRequestHandler):
             return
         if request_path.endswith('/api/sp-customer-admin/status'):
             import sp_customer_admin_access as _customer_access
-            _customer_access.status(self, load_portal_connection())
+            _customer_access.status(self, load_portal_connection(), activate_allowed=customer_admin_access_activate_allowed())
             return
 
         if request_path.endswith('/api/smart_updates_test/state'):
@@ -8076,7 +8087,7 @@ class MyHandler(http.server.SimpleHTTPRequestHandler):
             return
         if urllib.parse.urlparse(self.path).path.endswith('/api/sp-customer-admin/action'):
             import sp_customer_admin_access as _customer_access
-            _customer_access.action(self, load_portal_connection())
+            _customer_access.action(self, load_portal_connection(), activate_allowed=customer_admin_access_activate_allowed())
             return
         if urllib.parse.urlparse(self.path).path.endswith('/api/portal_pair'):
             try:
