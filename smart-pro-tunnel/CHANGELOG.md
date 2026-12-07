@@ -1,3 +1,9 @@
+## 0.1.8 — No longer marked experimental, Greek description
+
+- Removed `stage: experimental`, so Home Assistant no longer shows «Πειραματικό».
+- Greek store description and a short customer README; the old engineering notes moved to TECHNICAL_NOTES.md.
+- No runtime change.
+
 ## 0.1.6 — Supervisor-discovered Core target + protocol-neutral readiness
 - Adds explicit internal Home Assistant target host/port/SSL options written only by Smart Pro Tools orchestration.
 - Removes the hard-coded `homeassistant:8123` runtime dependency for Managed External URL activation.

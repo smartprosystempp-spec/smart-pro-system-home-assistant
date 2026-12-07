@@ -1,11 +1,10 @@
 name: "Smart Pro Tunnel"
-description: "Isolated outbound private tunnel runtime for Smart Pro Managed External URL."
-version: "0.1.7"
+description: "Ασφαλής σύνδεση Smart Pro για την εξωτερική πρόσβαση στο Home Assistant σας, χωρίς άνοιγμα θυρών στο router."
+version: "0.1.8"
 slug: "smart_pro_tunnel"
 init: false
 startup: application
 boot: manual
-stage: experimental
 
 arch:
   - aarch64
