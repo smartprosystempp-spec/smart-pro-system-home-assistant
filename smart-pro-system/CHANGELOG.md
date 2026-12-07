@@ -1,3 +1,10 @@
+## 3.0.52 — «Πρόσβαση Smart Pro»: last attempts and clear results
+
+- The popup lists the last 5 create/revoke attempts with their result in plain Greek
+  (stored locally in /data, result codes only — never usernames or passwords).
+- Failure messages say what happened and what to do (e.g. delivery not confirmed → revoke and try again).
+- After an action the state refreshes by itself.
+
 ## 3.0.51 — Customer-facing app page
 
 - README.md (shown on the app's page in Home Assistant) is now a short Greek description for the customer:

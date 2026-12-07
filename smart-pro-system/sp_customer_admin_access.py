@@ -170,6 +170,24 @@ def _consume(identity,action,code):
         return bool(value and value[0]==identity and value[1]==action and value[2]>=time.monotonic())
 
 
+HISTORY = Path('/data/sp_customer_admin_history.json')
+
+
+def _history_read():
+    # 3.0.52 (A/A 49): last attempts with their result code only — never usernames or passwords.
+    try:
+        data=json.loads(HISTORY.read_text(encoding='utf-8'))
+        return [x for x in data if isinstance(x,dict)][-5:] if isinstance(data,list) else []
+    except (OSError,ValueError,UnicodeError):return []
+
+
+def _history_add(operation,code):
+    try:
+        rows=_history_read()+[{'t':int(time.time()),'op':str(operation)[:10],'code':str(code)[:60]}]
+        tmp=HISTORY.with_suffix('.tmp');tmp.write_text(json.dumps(rows[-5:]),encoding='utf-8');os.replace(tmp,HISTORY)
+    except OSError:pass
+
+
 def _marker_read():
     try:
         data=json.loads(MARKER.read_text(encoding='utf-8'))
@@ -277,11 +295,11 @@ def status(handler,connection,activate_allowed=True):
         operation='revoke' if state in ('active','incomplete','undelivered_revoke_only') else 'activate'
         # 3.0.48: a new admin account only after remote support is active (revoke always stays possible).
         if operation=='activate' and not activate_allowed:
-            _respond(handler,200,{'status':'not_eligible','paired':True,'operation':'none','consent_token':'','version':'3.0.30-pilot'})
+            _respond(handler,200,{'status':'not_eligible','paired':True,'operation':'none','consent_token':'','version':'3.0.30-pilot','history':_history_read()})
             return
         permission = state not in ('review_required',)
         proof=_issue(identity,operation) if permission else ''
-        _respond(handler,200,{'status':state,'paired':True,'operation':operation if permission else 'none','consent_token':proof,'version':'3.0.30-pilot'})
+        _respond(handler,200,{'status':state,'paired':True,'operation':operation if permission else 'none','consent_token':proof,'version':'3.0.30-pilot','history':_history_read()})
     except AccessError as e:
         _respond(handler,403,{'status':str(e),'paired':False,'operation':'none','consent_token':''})
     except Exception:_respond(handler,503,{'status':'status_unavailable','paired':False,'operation':'none','consent_token':''})
@@ -324,9 +342,14 @@ def action(handler,connection,activate_allowed=True):
                 if operation in _attempted:raise AccessError('already_attempted_manual_review')
                 _attempted.add(operation)
             result=revoke_account(connection)
+        _history_add(operation,result)
         _respond(handler,200,{'code':result})
     except AccessError as exc:
+        if 'operation' in locals() and operation in ('activate','revoke'):_history_add(operation,str(exc))
         _respond(handler,409,{'code':str(exc)})
     except (OSError,ValueError,KeyError,RoundTripError):
+        if 'operation' in locals() and operation in ('activate','revoke'):_history_add(operation,'action_uncertain_manual_review')
         _respond(handler,503,{'code':'action_uncertain_manual_review'})
-    except Exception:_respond(handler,503,{'code':'action_uncertain_manual_review'})
+    except Exception:
+        if 'operation' in locals() and operation in ('activate','revoke'):_history_add(operation,'action_uncertain_manual_review')
+        _respond(handler,503,{'code':'action_uncertain_manual_review'})
