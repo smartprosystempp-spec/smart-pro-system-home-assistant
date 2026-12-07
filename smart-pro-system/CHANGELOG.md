@@ -1,3 +1,8 @@
+## 3.0.50 — Optional settings no longer marked required
+
+- «Home Assistant Token», «MeshCentral Access Token», the Portal Basic Auth fields and the legacy
+  Managed Backup S3 keys are optional in the schema, so Home Assistant no longer shows them with «*».
+
 ## 3.0.49 — Clearer Home Assistant token field, calendar trial days
 
 - The «Home Assistant Token» setting says plainly that it is optional and should stay empty on
