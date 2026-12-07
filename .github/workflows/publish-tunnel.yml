@@ -42,10 +42,10 @@ jobs:
           context: ./smart-pro-tunnel
           image: ${{ matrix.image }}
           image-tags: |
-            0.1.7
+            0.1.8
             latest
           push: "true"
-          version: 0.1.7
+          version: 0.1.8
 
   manifest:
     name: Publish multi-arch manifest
@@ -62,5 +62,5 @@ jobs:
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           image-name: smart-pro-tunnel
           image-tags: |
-            0.1.7
+            0.1.8
             latest
