@@ -1,3 +1,8 @@
+## 3.0.51 — Customer-facing app page
+
+- README.md (shown on the app's page in Home Assistant) is now a short Greek description for the customer:
+  what the app does, first connection, security, help. The old engineering notes moved to TECHNICAL_NOTES.md.
+
 ## 3.0.50 — Optional settings no longer marked required
 
 - «Home Assistant Token», «MeshCentral Access Token», the Portal Basic Auth fields and the legacy
