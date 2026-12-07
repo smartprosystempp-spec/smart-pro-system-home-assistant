@@ -74,7 +74,11 @@ function portalTrialEndAt(subscription) {
 function portalTrialDaysRemaining(subscription) {
     const endAt = portalTrialEndAt(subscription);
     if (!endAt) return null;
-    return Math.max(0, Math.ceil((endAt - (Date.now() / 1000)) / 86400));
+    // 3.0.49 (A/A 61): whole calendar days until the end date, like «έως dd/mm» in the Portal.
+    const end = new Date(endAt * 1000), now = new Date();
+    const endDay = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((endDay - today) / 86400000));
 }
 
 function portalServiceAllowed(entitlement) {
@@ -228,6 +232,7 @@ function portalSubscriptionDaysText(subscription) {
     if (portalTrialActive(subscription)) {
         const days = portalTrialDaysRemaining(subscription);
         if (days === null) return '--';
+        if (days === 0) return 'Λήγει σήμερα';
         return `${days} ${days === 1 ? 'ημέρα' : 'ημέρες'}`;
     }
     if (!subscription || subscription.days_remaining === null || subscription.days_remaining === undefined) return '--';
@@ -268,7 +273,7 @@ function updateCompactSubscription(subscription) {
     uiDays.style.color = daysColor;
     if (isTrial) {
         const trialDays = portalTrialDaysRemaining(subscription);
-        uiDays.innerText = trialDays === null ? '--' : trialDays;
+        uiDays.innerText = trialDays === null ? '--' : (trialDays === 0 ? 'ΣΗΜΕΡΑ' : trialDays);
     } else {
         uiDays.innerText = subscription.status === 'expired'
             ? 'ΕΛΗΞΕ'

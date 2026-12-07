@@ -1,3 +1,11 @@
+## 3.0.49 — Clearer Home Assistant token field, calendar trial days
+
+- The «Home Assistant Token» setting says plainly that it is optional and should stay empty on
+  Home Assistant OS (the app already connects with the Supervisor-scoped credential).
+- A Home Assistant read error no longer mentions a «Token» that is not in use.
+- Trial days left count whole calendar days to the end date (no more «7» one day after start);
+  the last day shows «Λήγει σήμερα».
+
 ## 3.0.48 — «Πρόσβαση Smart Pro» only after remote support is active
 
 - A new Smart Pro admin account can be created only when the package includes remote support and

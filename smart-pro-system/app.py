@@ -5644,7 +5644,7 @@ def get_ha_states_for_ui():
         with urllib.request.urlopen(request, timeout=10) as response:
             payload = json.loads(response.read().decode('utf-8'))
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f'Το Home Assistant API απέρριψε το Token (HTTP {error.code}).') from error
+        raise RuntimeError(f'Το Home Assistant απέρριψε τη σύνδεση του Smart Pro Tools (HTTP {error.code}).') from error
     except urllib.error.URLError as error:
         raise RuntimeError(f'Αδυναμία επικοινωνίας με το Home Assistant API: {error.reason}') from error
     except Exception as error:
