@@ -251,7 +251,7 @@ function updateCompactSubscription(subscription) {
     const isTrial = portalTrialActive(subscription);
     const planLabel = subscription.plan_label || (subscription.plan === 'advanced' ? 'Smart Pro System Advanced' : 'Smart Pro System Care');
     if (isTrial) {
-        uiPlan.innerText = '🧪 ΔΟΚΙΜΑΣΤΙΚΗ ΠΕΡΙΟΔΟΣ';
+        uiPlan.innerText = '👋 ΠΕΡΙΟΔΟΣ ΓΝΩΡΙΜΙΑΣ';
     } else {
         uiPlan.innerText = subscription.plan === 'advanced' ? `◆ ${planLabel.toUpperCase()}` : `🛡️ ${planLabel.toUpperCase()}`;
     }
@@ -325,7 +325,7 @@ function renderPortalSubscription(subscription) {
         if (access.state === 'trial') {
             managedPolicy.textContent = 'Δεν ενεργοποιείται στο Trial';
             managedPolicy.className = 'managed-denied';
-            managedPolicy.title = 'Η δοκιμαστική περίοδος δεν ενεργοποιεί paid Managed Support entitlement.';
+            managedPolicy.title = 'Η απομακρυσμένη υποστήριξη ξεκινά με την επιλογή πακέτου.';
         } else if (entitled) {
             managedPolicy.textContent = 'Περιλαμβάνεται στο πακέτο';
             managedPolicy.className = 'managed-allowed';
@@ -376,7 +376,7 @@ function renderPortalSubscription(subscription) {
 
     if (techSummary) {
         techSummary.style.display = 'block';
-        const summaryPlan = portalTrialActive(subscription) ? 'Δοκιμαστική περίοδος' : (subscription.plan_label || '--');
+        const summaryPlan = portalTrialActive(subscription) ? 'Περίοδος γνωριμίας' : (subscription.plan_label || '--');
         const summaryStatus = portalTrialActive(subscription)
             ? ((subscription.service_access || {}).state_label || 'Trial ενεργό')
             : (subscription.status_label || '--');
@@ -445,11 +445,11 @@ function renderVNextOverview(status) {
         if (installationName) installationName.textContent = 'Δεν έχει συνδεθεί';
         if (servicesNote) servicesNote.textContent = 'Συνδέστε την εγκατάσταση με προσωρινό κωδικό από το Portal για να εμφανιστούν οι υπηρεσίες της.';
     } else if (isTrial) {
-        if (mode) { mode.textContent = 'Δοκιμαστική εγκατάσταση'; mode.dataset.tone = 'attention'; }
+        if (mode) { mode.textContent = 'Περίοδος γνωριμίας'; mode.dataset.tone = 'attention'; }
         if (installationName) installationName.textContent = status.installation_name || status.installation_id || 'Συνδεδεμένη εγκατάσταση';
         if (servicesNote) servicesNote.textContent = standaloneActive
-            ? 'Η δοκιμαστική περίοδος παραμένει ενεργή. Οι αγορασμένες standalone υπηρεσίες εμφανίζονται και λειτουργούν ανεξάρτητα από τα Trial benefits.'
-            : 'Η δοκιμαστική περίοδος σάς δίνει χρόνο να γνωρίσετε το Smart Pro System. Η απομακρυσμένη υποστήριξη και τα αντίγραφα ενεργοποιούνται με την επιλογή πακέτου στο Portal.';
+            ? 'Η περίοδος γνωριμίας συνεχίζει. Οι υπηρεσίες που αγοράσατε χωριστά λειτουργούν κανονικά.'
+            : 'Περίοδος γνωριμίας: έχετε ήδη τη σύνδεση με τη Smart Pro και ειδοποίηση για ενημερώσεις. Η τεχνική υποστήριξη, η απομακρυσμένη βοήθεια και τα αντίγραφα ξεκινούν με την επιλογή πακέτου στο Portal· οι ημέρες που απομένουν προστίθενται στο πακέτο.';
     } else if (paidPlan) {
         if (mode) { mode.textContent = 'Συνδρομητική εγκατάσταση'; mode.dataset.tone = access.paid_services_active ? 'good' : 'attention'; }
         if (installationName) installationName.textContent = status.installation_name || status.installation_id || 'Συνδεδεμένη εγκατάσταση';
@@ -1322,7 +1322,7 @@ function updateHealthUI(offline, batteries, watchdogEnabled, offlineList = [], b
                 statusMsg.innerHTML = "ℹ️ Η εγκατάσταση δεν έχει συνδεθεί ακόμη με το Smart Pro Portal. Συνδέστε την για να εμφανιστεί η πραγματική κατάσταση συνδρομής, Φρουρού και υπηρεσιών.";
                 statusMsg.className = 'status neutral';
             } else if (portalTrialActive(subscription)) {
-                statusMsg.innerHTML = "ℹ️ Η εγκατάσταση είναι συνδεδεμένη και συγχρονίζεται με το Smart Pro Portal. Η δοκιμαστική περίοδος δεν ενεργοποιεί πληρωμένες λειτουργίες.";
+                statusMsg.innerHTML = "ℹ️ Η εγκατάσταση είναι συνδεδεμένη και συγχρονίζεται με το Smart Pro Portal. Βρίσκεστε στην περίοδο γνωριμίας.";
                 statusMsg.className = 'status pending';
             } else {
                 statusMsg.innerHTML = !guardianAllowed

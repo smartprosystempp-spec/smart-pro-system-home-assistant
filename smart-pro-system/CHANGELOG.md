@@ -1,3 +1,8 @@
+## 3.0.53 — «Περίοδος γνωριμίας»
+
+- The first 7 days are called «Περίοδος γνωριμίας» instead of «Δοκιμαστική περίοδος», because no paid service runs in them.
+- The note says plainly what the customer already has (connection, update notice) and what starts with a package (support, remote help, backups); remaining days are added to the package.
+
 ## 3.0.52 — «Πρόσβαση Smart Pro»: last attempts and clear results
 
 - The popup lists the last 5 create/revoke attempts with their result in plain Greek
