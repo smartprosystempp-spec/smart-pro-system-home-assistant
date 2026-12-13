@@ -5485,6 +5485,10 @@ def _managed_support_autoinstall_worker():
             raise RuntimeError('post_install_info_' + (error or 'invalid'))
         if str(info.get('name', '') or '').strip() != 'Smart Pro Managed Support':
             raise RuntimeError('post_install_name_mismatch')
+        # 3.0.54: show Managed Support in the Home Assistant sidebar, so the customer finds it (A/A 38). Not fatal.
+        if not bool(info.get('ingress_panel', False)):
+            _, panel_error = _supervisor_api_json(f'/addons/{slug}/options', 'POST', {'ingress_panel': True}, timeout=30)
+            state['sidebar'] = 'failed' if panel_error else 'shown'
         if str(info.get('state', '') or '').strip().lower() not in ('started', 'running'):
             _, error = _supervisor_api_json(f'/addons/{slug}/start', 'POST', timeout=60)
             if error:

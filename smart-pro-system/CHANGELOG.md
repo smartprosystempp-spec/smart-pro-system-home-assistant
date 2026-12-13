@@ -1,3 +1,7 @@
+## 3.0.54 — Managed Support in the sidebar
+
+- When Managed Support is installed automatically, it is also shown in the Home Assistant sidebar, so the customer finds it without searching in Settings → Apps.
+
 ## 3.0.53 — «Περίοδος γνωριμίας»
 
 - The first 7 days are called «Περίοδος γνωριμίας» instead of «Δοκιμαστική περίοδος», because no paid service runs in them.
