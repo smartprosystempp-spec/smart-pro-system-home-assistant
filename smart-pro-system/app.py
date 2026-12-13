@@ -3906,6 +3906,8 @@ def _external_url_tunnel_supervisor_apply(payload):
     desired={'enabled':True,'gateway_endpoint':endpoint,'gateway_public_key':gkey,'peer_address':peer,'private_proxy_enabled':True,'home_assistant_target_host':str(core_ip),'home_assistant_target_port':core_port,'home_assistant_target_ssl':core_ssl}
     _,err=_supervisor_api_json(f'/addons/{slug}/options','POST',{'options':desired})
     if err: return None, 'external_url_tunnel_options_failed'
+    # 3.0.54: keep the configured tunnel running after a Home Assistant restart or a crash. Not fatal.
+    _supervisor_api_json(f'/addons/{slug}/options','POST',{'boot':'auto','watchdog':True})
     action='restart' if str(info.get('state','') or '') == 'started' else 'start'
     _,err=_supervisor_api_json(f'/addons/{slug}/{action}','POST')
     if err: return None, 'external_url_tunnel_start_failed'
@@ -4452,13 +4454,50 @@ def send_portal_heartbeat():
         print(f'[PORTAL] Heartbeat error: {error}', flush=True)
         return False
 
+def _smart_pro_tunnel_keepalive():
+    """3.0.54: a Tunnel that Smart Pro already configured (options.enabled) is kept running.
+
+    Sets boot=auto + watchdog once and starts it again if it stopped (e.g. after a
+    Home Assistant restart). Never configures, installs or touches an unconfigured Tunnel.
+    """
+    try:
+        addons, err = _supervisor_api_json('/addons', 'GET', timeout=20)
+        if err:
+            return
+        items = addons.get('addons') if isinstance(addons, dict) and isinstance(addons.get('addons'), list) else (addons if isinstance(addons, list) else [])
+        slug = ''
+        for item in items:
+            if isinstance(item, dict) and (str(item.get('slug', '') or '').endswith('smart_pro_tunnel') or str(item.get('name', '') or '') == 'Smart Pro Tunnel'):
+                slug = str(item.get('slug', '') or '')
+                break
+        if not slug:
+            return
+        info, err = _supervisor_api_json(f'/addons/{slug}/info', 'GET', timeout=20)
+        if err or not isinstance(info, dict):
+            return
+        options = info.get('options') if isinstance(info.get('options'), dict) else {}
+        if not bool(options.get('enabled', False)) or not str(options.get('gateway_endpoint', '') or '').strip():
+            return
+        if str(info.get('boot', '') or '') != 'auto' or not bool(info.get('watchdog', False)):
+            _supervisor_api_json(f'/addons/{slug}/options', 'POST', {'boot': 'auto', 'watchdog': True}, timeout=30)
+        if str(info.get('state', '') or '').strip().lower() not in ('started', 'running', 'startup'):
+            _, err = _supervisor_api_json(f'/addons/{slug}/start', 'POST', timeout=60)
+            print('[TUNNEL] Smart Pro Tunnel was not running and was started again.' if not err else f'[TUNNEL] restart failed: {err}', flush=True)
+    except Exception as exc:
+        print(f'[TUNNEL] keepalive check failed: {exc}', flush=True)
+
+
 def portal_heartbeat_loop():
     time.sleep(5)
+    last_tunnel_check = 0
     while True:
         connection = load_portal_connection()
         interval = int(connection.get('heartbeat_seconds', PORTAL_HEARTBEAT_DEFAULT) or PORTAL_HEARTBEAT_DEFAULT)
         if connection.get('installation_token'):
             send_portal_heartbeat()
+            if time.time() - last_tunnel_check >= 600:
+                last_tunnel_check = time.time()
+                _smart_pro_tunnel_keepalive()
         time.sleep(max(15, min(interval, 300)))
 
 def read_json_body(handler, max_bytes=16384):

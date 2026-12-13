@@ -1,3 +1,8 @@
+## 3.0.55 — Smart Pro Tunnel stays up
+
+- A Tunnel that Smart Pro has already configured for the external address is set to start with Home Assistant and to restart after a crash (watchdog).
+- Every 10 minutes the app checks that this Tunnel is running and starts it again if it stopped. An unconfigured Tunnel is never touched.
+
 ## 3.0.54 — Managed Support in the sidebar
 
 - When Managed Support is installed automatically, it is also shown in the Home Assistant sidebar, so the customer finds it without searching in Settings → Apps.
