@@ -3048,12 +3048,27 @@ def _managed_backup_execute_local_job(job, diagnosis=None):
                 return _reject('previous_job_inflight')
             if existing_state == 'local_verified':
                 prior_primary = state.get('primary_upload') if isinstance(state.get('primary_upload'), dict) else None
+                block_reason = ''
                 if not prior_primary:
-                    return _reject('previous_primary_missing')
-                if str(prior_primary.get('job_id', '') or '').strip().lower() != existing_id:
-                    return _reject('previous_primary_job_mismatch')
-                if str(prior_primary.get('state', '') or '').strip().lower() != 'primary_verified':
-                    return _reject('previous_primary_not_verified')
+                    block_reason = 'previous_primary_missing'
+                elif str(prior_primary.get('job_id', '') or '').strip().lower() != existing_id:
+                    block_reason = 'previous_primary_job_mismatch'
+                elif str(prior_primary.get('state', '') or '').strip().lower() != 'primary_verified':
+                    block_reason = 'previous_primary_not_verified'
+                if block_reason:
+                    # 3.0.56: if the previous verified local backup no longer exists in Home Assistant,
+                    # it can never be uploaded, so it must not block every following daily backup.
+                    # Only a definite «not found» unblocks; any read error still fails closed.
+                    _ok, _type, _code = _managed_backup_verify_local_slug('', existing.get('backup_slug', ''))
+                    if _ok or _code not in ('backup_slug_not_found', 'backup_slug_missing'):
+                        return _reject(block_reason)
+                    existing['state'] = 'failed'
+                    existing['result_code'] = 'local_backup_missing_before_upload'
+                    existing['verified'] = False
+                    state['local_job'] = existing
+                    state['updated_at'] = now
+                    save_managed_backup_agent_state(state)
+                    print(f'[BACKUP] Previous local backup {existing_id} no longer exists; closed so the new daily backup can run', flush=True)
 
     local_job = {
         'job_id': job_id,

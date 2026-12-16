@@ -1,3 +1,7 @@
+## 3.0.56 — Backups continue after a lost local copy
+
+- If the previous local backup was verified but disappeared from Home Assistant before it could be uploaded, it no longer blocks the daily backups. It is closed as failed and the next backup runs. Any other unfinished upload still blocks, as before.
+
 ## 3.0.55 — Smart Pro Tunnel stays up
 
 - A Tunnel that Smart Pro has already configured for the external address is set to start with Home Assistant and to restart after a crash (watchdog).
