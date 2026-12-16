@@ -58,6 +58,21 @@ function portalSubscriptionAccessState(subscription) {
     return String(access.state || subscription.status || '').trim().toLowerCase();
 }
 
+// 3.0.57: Greek capitals without accents (ΧΩΡΙΣ ΠΑΚΕΤΟ, not ΧΩΡΊΣ ΠΑΚΈΤΟ).
+function greekUpper(text) {
+    return String(text || '').normalize('NFD').replace(/\u0301/g, '').toUpperCase().normalize('NFC');
+}
+
+// 3.0.57: the intro period ended without a package → end date (DD/MM) or ''.
+function portalIntroEndedLabel(subscription) {
+    if (portalSubscriptionAccessState(subscription) !== 'trial_expired') return '';
+    const access = (subscription && subscription.service_access) || {};
+    const ts = Number(access.trial_end_at || 0);
+    if (!Number.isFinite(ts) || ts <= 0) return ' ';
+    const d = new Date(ts * 1000);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function portalTrialActive(subscription) {
     if (!subscription || !subscription.available) return false;
     const access = subscription.service_access || {};
@@ -253,7 +268,7 @@ function updateCompactSubscription(subscription) {
     if (isTrial) {
         uiPlan.innerText = '👋 ΠΕΡΙΟΔΟΣ ΓΝΩΡΙΜΙΑΣ';
     } else {
-        uiPlan.innerText = subscription.plan === 'advanced' ? `◆ ${planLabel.toUpperCase()}` : `🛡️ ${planLabel.toUpperCase()}`;
+        uiPlan.innerText = subscription.plan === 'advanced' ? `◆ ${greekUpper(planLabel)}` : `🛡️ ${greekUpper(planLabel)}`;
     }
 
     let borderColor = isTrial ? '#f0b94b' : '#4caf50';
@@ -1325,7 +1340,10 @@ function updateHealthUI(offline, batteries, watchdogEnabled, offlineList = [], b
                 statusMsg.innerHTML = "ℹ️ Η εγκατάσταση είναι συνδεδεμένη και συγχρονίζεται με το Smart Pro Portal. Βρίσκεστε στην περίοδο γνωριμίας.";
                 statusMsg.className = 'status pending';
             } else {
-                statusMsg.innerHTML = !guardianAllowed
+                const introEnded = portalIntroEndedLabel(subscription);
+                statusMsg.innerHTML = (!guardianAllowed && introEnded)
+                    ? `ℹ️ Η περίοδος γνωριμίας ολοκληρώθηκε${introEnded.trim() ? ' στις ' + escapeHtml(introEnded) : ''}. Ο Φρουρός και οι υπηρεσίες ξεκινούν με την επιλογή πακέτου.`
+                    : !guardianAllowed
                     ? "ℹ️ Η εγκατάσταση παραμένει συνδεδεμένη, αλλά η ενεργή παρακολούθηση Φρουρού είναι ανενεργή λόγω συνδρομής."
                     : (watchdogEnabled ? "✅ Το σύστημά σας παρακολουθείται ενεργά." : "✅ Το σύστημά σας είναι ασφαλές τοπικά.");
                 statusMsg.className = guardianAllowed ? 'status' : 'status neutral';

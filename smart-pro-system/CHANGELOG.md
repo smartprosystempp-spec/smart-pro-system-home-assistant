@@ -1,3 +1,8 @@
+## 3.0.57 — Clear message after the intro period
+
+- When the intro period has ended without a package, the main screen says «Η περίοδος γνωριμίας ολοκληρώθηκε στις ΗΗ/ΜΜ. Ο Φρουρός και οι υπηρεσίες ξεκινούν με την επιλογή πακέτου.» instead of the general subscription message.
+- Package names in capitals have no accents (ΧΩΡΙΣ ΠΑΚΕΤΟ).
+
 ## 3.0.56 — Backups continue after a lost local copy
 
 - If the previous local backup was verified but disappeared from Home Assistant before it could be uploaded, it no longer blocks the daily backups. It is closed as failed and the next backup runs. Any other unfinished upload still blocks, as before.
