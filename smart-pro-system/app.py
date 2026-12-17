@@ -4502,9 +4502,42 @@ def _smart_pro_tunnel_keepalive():
         print(f'[TUNNEL] keepalive check failed: {exc}', flush=True)
 
 
+SMART_PRO_ACCESS_AUTO_REVOKE_STATES = {'expired', 'suspended', 'trial_expired'}
+
+
+def smart_pro_access_auto_revoke_check(connection=None):
+    """3.0.58 (Α8γ): when the package has ended (after grace), the «Smart Pro» admin account that
+    the customer gave through «Πρόσβαση Smart Pro» is removed automatically. Only the account this
+    app delivered (marker present) is touched, only on a verified Portal state, never in active/grace."""
+    try:
+        import sp_customer_admin_access as _customer_access
+        if not _customer_access._marker_read():
+            return 'no_account'
+        connection = connection or load_portal_connection()
+        subscription = portal_subscription_public(connection)
+        if not subscription.get('available') or not subscription.get('verification_valid'):
+            return 'state_unverified'
+        access = subscription.get('service_access') if isinstance(subscription.get('service_access'), dict) else {}
+        state = str(access.get('state') or subscription.get('status') or '').strip().lower()
+        if state not in SMART_PRO_ACCESS_AUTO_REVOKE_STATES:
+            return 'subscription_active'
+        result = _customer_access.revoke_account(connection)
+        _customer_access._history_add('revoke', 'auto_' + str(result))
+        print(f'Smart Pro access: ο λογαριασμός Smart Pro αφαιρέθηκε αυτόματα (συνδρομή: {state}).', flush=True)
+        return str(result)
+    except Exception as exc:
+        try:
+            import sp_customer_admin_access as _customer_access
+            _customer_access._history_add('revoke', 'auto_' + (str(exc)[:40] or 'failed'))
+        except Exception:
+            pass
+        return 'failed'
+
+
 def portal_heartbeat_loop():
     time.sleep(5)
     last_tunnel_check = 0
+    last_access_check = 0
     while True:
         connection = load_portal_connection()
         interval = int(connection.get('heartbeat_seconds', PORTAL_HEARTBEAT_DEFAULT) or PORTAL_HEARTBEAT_DEFAULT)
@@ -4513,6 +4546,9 @@ def portal_heartbeat_loop():
             if time.time() - last_tunnel_check >= 600:
                 last_tunnel_check = time.time()
                 _smart_pro_tunnel_keepalive()
+            if time.time() - last_access_check >= 1800:
+                last_access_check = time.time()
+                smart_pro_access_auto_revoke_check(connection)
         time.sleep(max(15, min(interval, 300)))
 
 def read_json_body(handler, max_bytes=16384):

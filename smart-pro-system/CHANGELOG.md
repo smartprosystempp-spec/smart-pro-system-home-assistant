@@ -1,3 +1,8 @@
+## 3.0.58 — Smart Pro account removed when the package ends
+
+- When the package has ended (after the grace period), the «Smart Pro» admin account that the customer gave through «Πρόσβαση Smart Pro» is removed automatically from Home Assistant. Only the account this app created is touched, and only on a verified Portal state.
+- The «Πρόσβαση Smart Pro» history shows when this happened.
+
 ## 3.0.57 — Clear message after the intro period
 
 - When the intro period has ended without a package, the main screen says «Η περίοδος γνωριμίας ολοκληρώθηκε στις ΗΗ/ΜΜ. Ο Φρουρός και οι υπηρεσίες ξεκινούν με την επιλογή πακέτου.» instead of the general subscription message.
