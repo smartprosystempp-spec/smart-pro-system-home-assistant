@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.19")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.20")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
 BROKER_BASE = os.environ.get(
@@ -143,7 +143,7 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19", "3.19.20")
 
 
 def _general_line_version(version):
@@ -7159,7 +7159,7 @@ value="{esc(scope_id)}" required{seed_disabled}>
         guide_intro = 'Ο προσωρινός κωδικός έγινε δεκτός. Ακολουθεί η μοναδική αρχική σύνδεση.'
         if seed_in_progress:
             guide_detail = ('<div class="guide-wait">Η πρώτη ασφαλής σύνδεση βρίσκεται σε εξέλιξη. '
-                            'Μην επαναλάβετε την ενέργεια. Ανανεώστε την οθόνη για το αποτέλεσμα.</div>')
+                            'Μην επαναλάβετε την ενέργεια. Η σελίδα ενημερώνεται μόνη της.</div>')
         elif first_seed_html:
             guide_detail = ('<p class="guide-hint">Η πρώτη σύνδεση απαιτεί ρητή επιβεβαίωση. '
                             'Αν δεν είναι ακόμη διαθέσιμη, αναμένεται ο έλεγχος του Smart Pro System.</p>'
@@ -7174,7 +7174,7 @@ value="{esc(scope_id)}" required{seed_disabled}>
         guide_intro = 'Η πρώτη σύνδεση ολοκληρώθηκε. Η μόνιμη υποστήριξη ενεργοποιείται μόνο όταν οι έλεγχοι είναι έτοιμοι.'
         if unattended_enabled:
             guide_detail = ('<div class="guide-wait">Η αυτόματη σύνδεση είναι ενεργοποιημένη. '
-                            'Αναμένεται επιβεβαίωση της κατάστασης σύνδεσης.</div>')
+                            'Αναμένεται επιβεβαίωση της κατάστασης σύνδεσης. Η σελίδα ενημερώνεται μόνη της.</div>')
         elif pstart_disabled:
             guide_detail = ('<div class="guide-wait"><strong>Ολοκληρώσατε το δικό σας μέρος.</strong> '
                             'Η Smart Pro κάνει τους τελικούς ελέγχους. Δεν χρειάζεται να κάνετε κάτι· '
@@ -7223,7 +7223,10 @@ value="{esc(scope_id)}" required{seed_disabled}>
     )
 
     # 3.19.18: while the first secure connection runs, the page refreshes itself so the customer sees the next step.
-    auto_refresh_meta = '<meta http-equiv="refresh" content="6;url=./">' if notice_kind == 'progress' else ''
+    # 3.19.20: keep refreshing for as long as a step is still running (not only right after the click),
+    # so the customer never has to reload to see «Ολοκλήρωση ενεργοποίησης» or the final state.
+    waiting_step = bool(seed_in_progress or (guide_phase == 4 and unattended_enabled and not runtime_live))
+    auto_refresh_meta = '<meta http-equiv="refresh" content="6;url=./">' if (notice_kind == 'progress' or waiting_step) else ''
     return f'''<!doctype html>
 <html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{auto_refresh_meta}
 <title>Smart Pro Managed Support</title>

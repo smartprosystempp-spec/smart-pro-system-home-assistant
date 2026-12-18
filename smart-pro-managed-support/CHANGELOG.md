@@ -1,3 +1,11 @@
+## 3.19.20 — First connection moves on by itself
+
+- While the first secure connection runs (and while the final connection is being confirmed), the page keeps
+  refreshing itself until the step finishes. 3.19.18 refreshed only right after the click, so on QA 67 the customer
+  saw «Ανανεώστε την οθόνη» and had to reload to see «Ολοκλήρωση ενεργοποίησης».
+- Texts: «Η σελίδα ενημερώνεται μόνη της» instead of asking for a reload.
+- Includes everything from 3.19.19.
+
 ## 3.19.19 — Version rule like the Broker
 
 - Any exact Managed Support 3.19.x from 3.19.11 on uses the general first-enrollment / reconnect route (the same rule
