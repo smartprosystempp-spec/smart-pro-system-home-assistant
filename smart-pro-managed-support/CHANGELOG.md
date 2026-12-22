@@ -1,3 +1,15 @@
+## 3.19.21 — A failed first connection can be retried
+
+- A short network problem no longer ends the first secure connection: the status check tolerates up to 3
+  temporary failures (the Broker time limit still applies), the final report is retried up to 3 times and the
+  Broker timeout is 25″ instead of 12″. On QA 68 one lost check stopped the first connection.
+- If the first connection still fails, the customer sees «Η πρώτη σύνδεση δεν ολοκληρώθηκε» instead of a grey
+  button with «Υπάρχει ήδη καταγεγραμμένη προσπάθεια». The page checks every 30″ for an approval.
+- When the Smart Pro admin approves ONE new attempt (Broker 0.71.0 · Portal folder), the customer sees
+  «Νέα προσπάθεια σύνδεσης». After the Broker confirms, the old attempt records are archived (never deleted) and the
+  normal first connection starts again. No new code is needed.
+- Includes everything from 3.19.20.
+
 ## 3.19.20 — First connection moves on by itself
 
 - While the first secure connection runs (and while the final connection is being confirmed), the page keeps

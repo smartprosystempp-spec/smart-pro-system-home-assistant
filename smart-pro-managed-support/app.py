@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.20")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.21")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
 BROKER_BASE = os.environ.get(
@@ -93,7 +93,7 @@ MAX_POLICY_BYTES = 65536
 MAX_RESPONSE_BYTES = 131072
 MAX_POST_BYTES = 8192
 HEARTBEAT_INTERVAL = 60
-HTTP_TIMEOUT = 12
+HTTP_TIMEOUT = 25  # 3.19.21: was 12; a slow answer during the first connection must not end it.
 RUNTIME_RENEW_DELAY = 70
 CANARY_LOCAL_MAX_RUNTIME = 45
 CANARY_SHUTDOWN_GRACE = 3
@@ -143,7 +143,7 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19", "3.19.20")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19", "3.19.20", "3.19.21")
 
 
 def _general_line_version(version):
@@ -3203,13 +3203,20 @@ def get_mesh_identity_status(identity):
 
 
 def _report_canary(identity, report_token, result_code, elapsed):
-    try:
-        data = broker_post('/managed/execution-canary/report', {
-            'report_token': report_token, 'node_id': identity['node_id'], 'node_secret': identity['node_secret'],
-            'result_code': result_code, 'elapsed_seconds': max(0,min(60,int(elapsed)))})
-        return data.get('success') is True and data.get('reported') is True
-    except RuntimeError:
-        return False
+    # 3.19.21: up to 3 tries; a lost report used to leave a good first connection unusable.
+    for attempt in range(3):
+        try:
+            data = broker_post('/managed/execution-canary/report', {
+                'report_token': report_token, 'node_id': identity['node_id'], 'node_secret': identity['node_secret'],
+                'result_code': result_code, 'elapsed_seconds': max(0,min(60,int(elapsed)))})
+            return data.get('success') is True and data.get('reported') is True
+        except RuntimeError as exc:
+            code = str(exc).partition('|')[0]
+            if code != 'broker_unreachable' and not code.startswith('http_5'):
+                return False
+            if attempt < 2:
+                time.sleep(3)
+    return False
 
 
 def connectivity_canary_worker():
@@ -3289,7 +3296,7 @@ def connectivity_canary_worker():
             'identity_generation':identity_generation,'identity_continuity_runs':identity_continuity_runs,'identity_relative_path':identity_relative_path})
         proc=subprocess.Popen(['setsid','./meshagent'],cwd=str(runtime_dir),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
                               env=env,close_fds=True)
-        run_started=time.monotonic(); result='runtime_limit'
+        run_started=time.monotonic(); result='runtime_limit'; watch_failures=0
         broker_remaining=max(0,hard_deadline-now_ts())
         hard_stop_monotonic=run_started+min(max_runtime,broker_remaining)
         graceful_stop_monotonic=max(run_started,hard_stop_monotonic-CANARY_SHUTDOWN_GRACE)
@@ -3301,7 +3308,18 @@ def connectivity_canary_worker():
                 result='runtime_limit'; break
             if not read_policy().get('allowed_local'):
                 result='runtime_lease_lost'; break
-            watch=broker_post('/managed/execution-canary/watch',{'report_token':report_token,'node_id':identity['node_id'],'node_secret':identity['node_secret']})
+            try:
+                watch=broker_post('/managed/execution-canary/watch',{'report_token':report_token,'node_id':identity['node_id'],'node_secret':identity['node_secret']})
+                watch_failures=0
+            except RuntimeError as watch_exc:
+                # 3.19.21: a short network hiccup no longer ends the first connection.
+                # The Broker hard deadline above still bounds the run.
+                wcode=str(watch_exc).partition('|')[0]
+                watch_failures+=1
+                if (wcode=='broker_unreachable' or wcode.startswith('http_5')) and watch_failures<=3:
+                    print(f"[managed] canary watch transient failure {watch_failures}/3 code={wcode}; continuing",flush=True)
+                    time.sleep(3); continue
+                raise
             if watch.get('continue') is not True:
                 reason=_safe_str(watch.get('reason'),80)
                 result='runtime_limit' if reason=='canary_runtime_limit' else 'runtime_lease_lost'
@@ -3744,6 +3762,83 @@ def request_first_seed_pilot():
     # Do NOT enable unattended mode here. The original ≤45s, Broker-leased,
     # foreground-only canary handles settings, agent verification and persistence.
     start_connectivity_canary()
+
+
+# 3.19.21 — a failed first secure connection is shown to the customer and can be
+# retried ONCE after the Smart Pro admin approves it (Broker 0.71.0). The local
+# one-shot latch is archived (never deleted) only after the Broker confirms.
+FIRST_SEED_ARCHIVE_DIR = DATA_DIR / "first-seed-archive"
+FIRST_SEED_RETRY_CONTRACT = 'smart-pro-first-seed-retry-v1'
+FIRST_SEED_STALE_SECONDS = 600
+FIRST_SEED_RETRY_CACHE = {'at': 0, 'authorized': False}
+
+
+def first_seed_canary_stale(state=None):
+    state = state if state is not None else load_canary_state()
+    if state.get('status') not in ('preparing', 'running') or CANARY_WORKER_ACTIVE:
+        return False
+    started = _as_int(state.get('started_at')) or 0
+    return started > 0 and now_ts() - started > FIRST_SEED_STALE_SECONDS
+
+
+def first_seed_failed(identity=None):
+    identity = identity if identity is not None else load_identity()
+    if identity is None or not FIRST_SEED_ATTEMPT_FILE.exists() or CANARY_WORKER_ACTIVE:
+        return False
+    if get_mesh_identity_status(identity).get('state') == 'ready':
+        return False
+    state = load_canary_state()
+    if state.get('status') in ('preparing', 'running'):
+        return first_seed_canary_stale(state)
+    return True
+
+
+def first_seed_retry_authorized(force=False):
+    identity = load_identity()
+    if identity is None:
+        return False
+    now = now_ts()
+    if not force and now - FIRST_SEED_RETRY_CACHE['at'] < 30:
+        return FIRST_SEED_RETRY_CACHE['authorized']
+    ok = False
+    try:
+        data = broker_post('/managed/first-seed/retry/status', {
+            'node_id': identity['node_id'], 'node_secret': identity['node_secret'],
+            'client_version': VERSION, 'architecture': ARCH})
+        ok = (data.get('success') is True and data.get('contract') == FIRST_SEED_RETRY_CONTRACT
+              and data.get('authorized') is True)
+    except RuntimeError:
+        ok = False
+    FIRST_SEED_RETRY_CACHE['at'] = now
+    FIRST_SEED_RETRY_CACHE['authorized'] = ok
+    return ok
+
+
+def consume_first_seed_retry():
+    identity = load_identity()
+    if identity is None:
+        raise RuntimeError('seed_retry_not_paired|Απαιτείται ενεργή σύνδεση με τη Smart Pro.')
+    if PERSISTENT_WORKER_ACTIVE or CANARY_WORKER_ACTIVE:
+        raise RuntimeError('seed_retry_busy|Υπάρχει εργασία σε εξέλιξη. Δοκιμάστε σε λίγο.')
+    if not first_seed_failed(identity):
+        raise RuntimeError('seed_retry_not_failed|Η πρώτη σύνδεση δεν χρειάζεται νέα προσπάθεια.')
+    data = broker_post('/managed/first-seed/retry/consume', {
+        'node_id': identity['node_id'], 'node_secret': identity['node_secret'],
+        'client_version': VERSION, 'architecture': ARCH})
+    if not (data.get('success') is True and data.get('consumed') is True
+            and data.get('contract') == FIRST_SEED_RETRY_CONTRACT
+            and _safe_str(data.get('installation_id'), 20).upper() == identity['installation_id']):
+        raise RuntimeError('seed_retry_contract|Η Smart Pro δεν επιβεβαίωσε τη νέα προσπάθεια.')
+    FIRST_SEED_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(FIRST_SEED_ARCHIVE_DIR, 0o700)
+    stamp = now_ts()
+    for path in (FIRST_SEED_ATTEMPT_FILE, CANARY_STATE_FILE):
+        if path.exists():
+            os.replace(path, FIRST_SEED_ARCHIVE_DIR / f"{path.name}.{stamp}")
+    FIRST_SEED_RETRY_CACHE['at'] = 0
+    FIRST_SEED_RETRY_CACHE['authorized'] = False
+    print("[managed] first seed retry approved by Smart Pro and consumed; previous attempt archived", flush=True)
+    request_first_seed_pilot()
 
 
 def load_persistent_state():
@@ -7123,7 +7218,10 @@ value="{esc(scope_id)}" required{seed_disabled}>
     seed_in_progress = bool(
         identity is not None and canary_state.get('status') in ('preparing', 'running')
         and canary_state.get('installation_id') == identity.get('installation_id')
+        and not first_seed_canary_stale(canary_state)
     )
+    seed_failed = bool(identity is not None and not mesh_ready and not seed_in_progress and first_seed_failed(identity))
+    seed_retry_ok = first_seed_retry_authorized() if seed_failed else False
     runtime_live = bool(
         identity is not None and overall and unattended_enabled
         and PERSISTENT_WORKER_ACTIVE and pstatus == 'running'
@@ -7160,6 +7258,20 @@ value="{esc(scope_id)}" required{seed_disabled}>
         if seed_in_progress:
             guide_detail = ('<div class="guide-wait">Η πρώτη ασφαλής σύνδεση βρίσκεται σε εξέλιξη. '
                             'Μην επαναλάβετε την ενέργεια. Η σελίδα ενημερώνεται μόνη της.</div>')
+        elif seed_failed and seed_retry_ok:
+            guide_detail = (
+                '<div class="guide-wait"><strong>Η Smart Pro ενέκρινε νέα προσπάθεια.</strong> '
+                'Δεν χρειάζεται νέος κωδικός. Πατήστε το κουμπί για να ξαναγίνει η πρώτη ασφαλής σύνδεση.</div>'
+                '<div class="guide-seed"><form method="post" action="first-seed-retry">'
+                f'<input type="hidden" name="csrf" value="{esc(CSRF_TOKEN)}">'
+                '<label class="guide-confirm"><input type="checkbox" name="confirm_first_seed_retry" '
+                f'value="{esc(install_label)}" required> Επιβεβαιώνω νέα προσπάθεια της πρώτης ασφαλούς σύνδεσης.</label>'
+                '<button class="guide-button" type="submit">Νέα προσπάθεια σύνδεσης</button></form></div>'
+            )
+        elif seed_failed:
+            guide_detail = ('<div class="guide-wait"><strong>Η πρώτη σύνδεση δεν ολοκληρώθηκε.</strong> '
+                            'Δεν χάθηκε τίποτα και δεν χρειάζεται νέος κωδικός. Η Smart Pro ενημερώθηκε και θα εγκρίνει '
+                            'νέα προσπάθεια· τότε το κουμπί εμφανίζεται εδώ. Η σελίδα ελέγχει μόνη της.</div>')
         elif first_seed_html:
             guide_detail = ('<p class="guide-hint">Η πρώτη σύνδεση απαιτεί ρητή επιβεβαίωση. '
                             'Αν δεν είναι ακόμη διαθέσιμη, αναμένεται ο έλεγχος του Smart Pro System.</p>'
@@ -7227,6 +7339,8 @@ value="{esc(scope_id)}" required{seed_disabled}>
     # so the customer never has to reload to see «Ολοκλήρωση ενεργοποίησης» or the final state.
     waiting_step = bool(seed_in_progress or (guide_phase == 4 and unattended_enabled and not runtime_live))
     auto_refresh_meta = '<meta http-equiv="refresh" content="6;url=./">' if (notice_kind == 'progress' or waiting_step) else ''
+    if not auto_refresh_meta and seed_failed and not seed_retry_ok:
+        auto_refresh_meta = '<meta http-equiv="refresh" content="30;url=./">'  # 3.19.21: shows the retry button once approved
     return f'''<!doctype html>
 <html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{auto_refresh_meta}
 <title>Smart Pro Managed Support</title>
@@ -7586,6 +7700,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path.rstrip("/")
         is_pair = path.endswith("/pair") or path == "pair"
         is_first_seed = path.endswith("/first-identity-enrollment") or path == "first-identity-enrollment"
+        is_first_seed_retry = path.endswith("/first-seed-retry") or path == "first-seed-retry"
         is_enrollment = path.endswith("/enrollment-check") or path == "enrollment-check"
         is_settings = path.endswith("/settings-check") or path == "settings-check"
         is_first_device_settings = path.endswith("/first-device-settings-check") or path == "first-device-settings-check"
@@ -7603,7 +7718,7 @@ class Handler(BaseHTTPRequestHandler):
         is_group_identity_reseed_canary = path.endswith("/group-identity-reseed-canary") or path == "group-identity-reseed-canary"
         is_candidate_reconnect_canary = path.endswith("/candidate-reconnect-canary") or path == "candidate-reconnect-canary"
         is_candidate_promotion = path.endswith("/candidate-promotion") or path == "candidate-promotion"
-        if not is_reuse_proof and not is_pair and not is_first_seed and not is_enrollment and not is_settings and not is_first_device_settings and not is_first_device_execution and not is_first_device_retry_reset and not is_agent and not is_runtime and not is_canary and not is_persistent_start and not is_persistent_stop and not is_group_migration_preflight and not is_group_migration_target_settings and not is_group_migration_canary and not is_group_identity_reseed_canary and not is_candidate_reconnect_canary and not is_candidate_promotion:
+        if not is_reuse_proof and not is_pair and not is_first_seed and not is_first_seed_retry and not is_enrollment and not is_settings and not is_first_device_settings and not is_first_device_execution and not is_first_device_retry_reset and not is_agent and not is_runtime and not is_canary and not is_persistent_start and not is_persistent_stop and not is_group_migration_preflight and not is_group_migration_target_settings and not is_group_migration_canary and not is_group_identity_reseed_canary and not is_candidate_reconnect_canary and not is_candidate_promotion:
             self._send(404, "Not found", "text/plain; charset=utf-8")
             return
         length = _as_int(self.headers.get("Content-Length")) or 0
@@ -7622,7 +7737,7 @@ class Handler(BaseHTTPRequestHandler):
         if VERSION == FIRST_DEVICE_EXECUTION_VERSION and not (is_first_device_execution or is_first_device_retry_reset):
             self._send(409, render_page(read_policy(), "Η 3.17.4 είναι κλειδωμένο controlled retry/reset checkpoint. Επιτρέπονται μόνο reset consume και αργότερα explicit armed first-device execution.", "bad"), "text/html; charset=utf-8")
             return
-        if STABLE_POST_ACTIONS_ONLY and not (is_persistent_start or is_persistent_stop or (ASSISTED_INITIAL_PAIRING_ENABLED and is_pair) or ((FIRST_SEED_PILOT_ENABLED or assisted_first_seed_scope()) and is_first_seed) or (is_reuse_proof and VERSION=='3.19.9')):
+        if STABLE_POST_ACTIONS_ONLY and not (is_persistent_start or is_persistent_stop or (ASSISTED_INITIAL_PAIRING_ENABLED and is_pair) or ((FIRST_SEED_PILOT_ENABLED or assisted_first_seed_scope()) and (is_first_seed or is_first_seed_retry)) or (is_reuse_proof and VERSION=='3.19.9')):
             self._send(409, render_page(read_policy(), "Η stable Managed λειτουργία επιτρέπει μόνο ρητή ενεργοποίηση ή παύση της μόνιμης σύνδεσης. Οι παλιές mutation/test ενέργειες παραμένουν κλειδωμένες, ανεξάρτητα από την έκδοση.", "bad"), "text/html; charset=utf-8")
             return
         if PERSISTENT_WORKER_ACTIVE and not (is_persistent_stop or is_group_migration_preflight or is_group_migration_target_settings or is_group_migration_canary or is_group_identity_reseed_canary or is_candidate_reconnect_canary or is_candidate_promotion):
@@ -7640,6 +7755,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(202,render_page(read_policy(),'Ξεκίνησε η μοναδική reuse-only δοκιμή. Δεν ενεργοποιήθηκε unattended ή binding.','info'),'text/html; charset=utf-8')
             except RuntimeError as exc:
                 self._send(409,render_page(read_policy(),str(exc).partition('|')[2] or 'Το reuse proof μπλοκαρίστηκε.','bad'),'text/html; charset=utf-8')
+            return
+        if is_first_seed_retry:
+            if (form.get('confirm_first_seed_retry') or [''])[0] != (load_identity() or {}).get('installation_id'):
+                self._send(409, render_page(read_policy(), "Απαιτείται ρητή επιβεβαίωση της νέας προσπάθειας.", "bad"), "text/html; charset=utf-8")
+                return
+            try:
+                consume_first_seed_retry()
+                self._send(202, render_page(read_policy(), "Η νέα προσπάθεια ξεκίνησε. Η σελίδα ανανεώνεται μόνη της.", "progress"), "text/html; charset=utf-8")
+            except RuntimeError as exc:
+                message = str(exc).partition('|')[2] or "Η νέα προσπάθεια δεν ξεκίνησε."
+                self._send(409, render_page(read_policy(), message, "bad"), "text/html; charset=utf-8")
             return
         if is_first_seed:
             if (form.get('confirm_first_seed') or [''])[0] != (load_identity() or {}).get('installation_id'):
