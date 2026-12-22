@@ -1,7 +1,7 @@
 configuration:
   ha_token:
     name: "Home Assistant Token (προαιρετικό — αφήστε το κενό)"
-    description: "Δεν χρειάζεται σε Home Assistant OS: το πρόσθετο συνδέεται αυτόματα και με ασφάλεια. Συμπληρώνεται μόνο αν το ζητήσει η Smart Pro."
+    description: "Δεν χρειάζεται σε Home Assistant OS: η εφαρμογή συνδέεται αυτόματα και με ασφάλεια. Συμπληρώνεται μόνο αν το ζητήσει η Smart Pro."
   mesh_access_token:
     name: "MeshCentral Access Token"
     description: "Κρυφό token για τον ασφαλή έλεγχο κατάστασης απομακρυσμένης συνεδρίας."
