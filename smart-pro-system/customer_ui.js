@@ -356,8 +356,12 @@
           if (/είναι ενεργή|ενεργοποιήθηκε και τα στοιχεία/.test(st)) { accessState.textContent = 'Ενεργή'; accessState.dataset.tone = 'good'; }
           else if (/δεν έχει ενεργοποιηθεί|ανακλήθηκε/.test(st)) { accessState.textContent = 'Δεν έχει δοθεί'; accessState.dataset.tone = 'muted'; }
           else if (/Διαθέσιμο μετά την ενεργοποίηση/.test(st)) { accessState.textContent = 'Μετά την ενεργοποίηση υποστήριξης'; accessState.dataset.tone = 'muted'; }
+          // 3.0.59 (Π1 A/A 83 ζ, 84 ν): before pairing it is simply not available yet — not «Χρειάζεται έλεγχο».
+          else if (/Συνδέστε πρώτα το Smart Pro System με το Portal/.test(st)) { accessState.textContent = 'Μετά τη σύνδεση και το πακέτο'; accessState.dataset.tone = 'muted'; }
           else if (/Έλεγχος/.test(st)) { accessState.textContent = 'Έλεγχος…'; accessState.dataset.tone = 'muted'; }
-          else { accessState.textContent = 'Χρειάζεται έλεγχο'; accessState.dataset.tone = 'attention'; }
+          // 3.0.59: «Χρειάζεται έλεγχο» only for a real problem; anything else is «not yet available».
+          else if (/Απαιτείται|δεν ολοκληρώθηκε|πρέπει να ανακληθεί/.test(st)) { accessState.textContent = 'Χρειάζεται έλεγχο'; accessState.dataset.tone = 'attention'; }
+          else { accessState.textContent = 'Μετά την επιλογή πακέτου'; accessState.dataset.tone = 'muted'; }
         };
         paintAccess();
         new MutationObserver(paintAccess).observe(adminCard, {attributes:true, childList:true, characterData:true, subtree:true});

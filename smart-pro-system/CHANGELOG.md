@@ -1,3 +1,9 @@
+## 3.0.59 — Clearer first steps for the customer
+
+- «Πρόσβαση Smart Pro» no longer says «Χρειάζεται έλεγχο» before pairing or before a package: it says «Μετά τη σύνδεση και το πακέτο» / «Μετά την επιλογή πακέτου». «Χρειάζεται έλεγχο» is kept only for a real problem.
+- Smart Pro System shows itself in the Home Assistant sidebar once after installation (the customer can hide it; it is never turned on again).
+- Texts: «εφαρμογή» instead of «πρόσθετο» in the README and settings help.
+
 ## 3.0.58 — Smart Pro account removed when the package ends
 
 - When the package has ended (after the grace period), the «Smart Pro» admin account that the customer gave through «Πρόσβαση Smart Pro» is removed automatically from Home Assistant. Only the account this app created is touched, and only on a verified Portal state.

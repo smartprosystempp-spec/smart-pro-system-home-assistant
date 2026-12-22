@@ -8396,7 +8396,34 @@ class MyHandler(http.server.SimpleHTTPRequestHandler):
                 send_json(self, 200, {'status': 'email_fallback'})
         else: self.send_response(404); self.end_headers()
 
+SELF_SIDEBAR_MARKER = Path('/data/self_sidebar_v1.json')
+
+
+def _self_sidebar_once():
+    """3.0.59 (Π1 A/A 83 θ): show Smart Pro System in the Home Assistant sidebar ONCE after
+    installation, so the customer finds it. Done only once (marker file); if the customer
+    hides it later, we never turn it on again. Not fatal."""
+    try:
+        if SELF_SIDEBAR_MARKER.exists():
+            return
+        time.sleep(20)
+        info, error = _supervisor_api_json('/addons/self/info', 'GET', timeout=20)
+        result = 'info_failed'
+        if not error and isinstance(info, dict):
+            if bool(info.get('ingress_panel', False)):
+                result = 'already_shown'
+            else:
+                _, panel_error = _supervisor_api_json('/addons/self/options', 'POST', {'ingress_panel': True}, timeout=30)
+                result = 'failed' if panel_error else 'shown'
+        if result != 'info_failed':
+            SELF_SIDEBAR_MARKER.write_text(json.dumps({'result': result, 'at': int(time.time())}), encoding='utf-8')
+        print(f'[UI] self sidebar: {result}', flush=True)
+    except Exception as exc:
+        print(f'[UI] self sidebar skipped: {exc}', flush=True)
+
+
 if __name__ == "__main__":
+    threading.Thread(target=_self_sidebar_once, name='smart-pro-self-sidebar', daemon=True).start()
     # Migrate/self-heal settings and restore Guardian incident state before
     # background loops start. Real Guardian state survives add-on restarts.
     load_tech_settings()
