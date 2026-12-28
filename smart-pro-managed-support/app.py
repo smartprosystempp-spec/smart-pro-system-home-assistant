@@ -23,13 +23,32 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
-VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.21")
+VERSION = os.environ.get("SMART_PRO_MANAGED_VERSION", "3.19.22")
 ARCH = os.environ.get("SMART_PRO_MANAGED_ARCH", "unknown")
 PORT = 8098
-BROKER_BASE = os.environ.get(
-    "SMART_PRO_BROKER_BASE_URL",
-    "https://api.smart-pro-system.gr/wp-json/smart-pro-remote/v1",
-).rstrip("/")
+_PRODUCTION_BROKER_BASE = "https://api.smart-pro-system.gr/wp-json/smart-pro-remote/v1"
+_STAGING_BROKER_BASE = "https://staging.smart-pro-system.gr/wp-json/smart-pro-remote/v1"
+MANAGED_ENDPOINT_FILE = Path("/share/smart-pro-system/managed-endpoint.json")
+
+
+def _resolve_broker_base():
+    """3.19.22: use the broker of the Portal that Smart Pro System is paired with.
+    Exact allow-list: production or staging only; anything else → production."""
+    env = (os.environ.get("SMART_PRO_BROKER_BASE_URL") or "").strip().rstrip("/")
+    if env:
+        return env
+    try:
+        data = json.loads(MANAGED_ENDPOINT_FILE.read_text(encoding="utf-8"))
+        if data.get("contract") == "smart-pro-managed-endpoint-v1":
+            candidate = str(data.get("broker_base") or "").strip().rstrip("/")
+            if candidate in (_PRODUCTION_BROKER_BASE, _STAGING_BROKER_BASE):
+                return candidate
+    except Exception:
+        pass
+    return _PRODUCTION_BROKER_BASE
+
+
+BROKER_BASE = _resolve_broker_base()
 POLICY_FILE = Path("/share/smart-pro-system/managed-policy.json")
 ROUTER_NETWORK_FILE = Path(
     "/share/smart-pro-system/managed-network.json"
@@ -143,7 +162,7 @@ ASSISTED_FIRST_SEED_VERSION = "3.19.7"
 ASSISTED_FIRST_SEED_ENABLED = True
 # General, exact target-group first identity enrollment for every valid ID-xxxxx.
 # Version-pinned to avoid changing the already verified 3.19.10 reuse runtime.
-GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19", "3.19.20", "3.19.21")
+GENERAL_FIRST_SEED_VERSION = ("3.19.11", "3.19.12", "3.19.13", "3.19.14", "3.19.15", "3.19.16", "3.19.17", "3.19.18", "3.19.19", "3.19.20", "3.19.21", "3.19.22")
 
 
 def _general_line_version(version):

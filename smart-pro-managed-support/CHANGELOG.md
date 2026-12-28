@@ -1,3 +1,7 @@
+## 3.19.22 — Broker of the paired Portal
+
+- Uses the broker address that Smart Pro System publishes for the paired Portal (production or staging only, exact allow-list). Default stays production.
+
 ## 3.19.21 — A failed first connection can be retried
 
 - A short network problem no longer ends the first secure connection: the status check tolerates up to 3
