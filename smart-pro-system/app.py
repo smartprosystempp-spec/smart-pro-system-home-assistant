@@ -1427,10 +1427,38 @@ def write_managed_policy_file(now=None):
         return False
 
 
+MANAGED_ENDPOINT_FILE = Path('/share/smart-pro-system/managed-endpoint.json')
+MANAGED_ENDPOINT_CONTRACT = 'smart-pro-managed-endpoint-v1'
+# 3.0.60: only these two Portal addresses exist. Managed Support talks to the broker of the SAME Portal
+# that this installation is paired with (staging test VMs → staging broker). Anything else → production.
+MANAGED_ENDPOINT_MAP = {
+    'https://smart-pro-system.gr': 'https://api.smart-pro-system.gr/wp-json/smart-pro-remote/v1',
+    'https://staging.smart-pro-system.gr': 'https://staging.smart-pro-system.gr/wp-json/smart-pro-remote/v1',
+}
+
+
+def write_managed_endpoint_file():
+    """3.0.60: tell Managed Support which broker belongs to the configured Portal (exact allow-list)."""
+    try:
+        portal = normalize_portal_url(load_addon_options().get('portal_url'))
+        broker = MANAGED_ENDPOINT_MAP.get(portal, MANAGED_ENDPOINT_MAP['https://smart-pro-system.gr'])
+        data = {'contract': MANAGED_ENDPOINT_CONTRACT, 'portal_url': portal if portal in MANAGED_ENDPOINT_MAP else 'https://smart-pro-system.gr', 'broker_base': broker}
+        MANAGED_ENDPOINT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = MANAGED_ENDPOINT_FILE.with_suffix('.tmp')
+        temp_path.write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8')
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, MANAGED_ENDPOINT_FILE)
+        return True
+    except Exception as error:
+        print(f'[MANAGED ENDPOINT] Could not write endpoint contract: {error}', flush=True)
+        return False
+
+
 def managed_policy_refresh_loop():
     while True:
         write_managed_policy_file()
         write_managed_network_file()
+        write_managed_endpoint_file()
         time.sleep(MANAGED_POLICY_REFRESH_SECONDS)
 
 
@@ -8430,6 +8458,7 @@ if __name__ == "__main__":
     restore_guardian_runtime_state()
     write_managed_policy_file()
     write_managed_network_file()
+    write_managed_endpoint_file()
     threading.Thread(target=watchdog_loop, daemon=True).start()
     threading.Thread(target=vacation_mode_loop, daemon=True).start()
     threading.Thread(target=smart_updates_loop, daemon=True).start()

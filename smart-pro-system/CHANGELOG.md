@@ -1,3 +1,7 @@
+## 3.0.60 — Managed Support follows the paired Portal
+
+- Writes a small read-only contract so Managed Support uses the broker of the Portal this installation is paired with (production or staging only, exact allow-list).
+
 ## 3.0.59 — Clearer first steps for the customer
 
 - «Πρόσβαση Smart Pro» no longer says «Χρειάζεται έλεγχο» before pairing or before a package: it says «Μετά τη σύνδεση και το πακέτο» / «Μετά την επιλογή πακέτου». «Χρειάζεται έλεγχο» is kept only for a real problem.
