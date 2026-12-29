@@ -510,6 +510,8 @@ function renderVNextOverview(status) {
     if (['failed','error'].includes(backupUpload)) { backupLabel = 'Απαιτεί έλεγχο'; backupTone = 'bad'; }
     else if (backupService === 'protected' || backupUpload === 'primary_verified') { backupLabel = 'Προστατευμένο · ' + backupDays; backupTone = 'good'; }
     else if (backupService === 'activating') { backupLabel = 'Ενεργοποίηση σε εξέλιξη'; backupTone = 'muted'; }
+    // 3.0.62: included in the package, waiting for the customer's consent in the Portal.
+    else if (['available_for_activation','available','consent_required'].includes(backupService)) { backupLabel = 'Αναμένεται συγκατάθεση στο Portal'; backupTone = 'attention'; }
     else if (backup.policy_state && backup.policy_state !== 'none') { backupLabel = 'Πολιτική διαθέσιμη · αναμονή ενεργοποίησης'; backupTone = 'muted'; }
     spsSetText('serviceBackupState', backupLabel, backupTone);
 

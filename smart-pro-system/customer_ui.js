@@ -365,7 +365,10 @@
             // 3.0.61 (A/A 96 στ): whatever the card says, before the Portal connection it is «after connection and package».
             const portalBadge = document.getElementById('portalConnectionBadge');
             const notPaired = portalBadge && /Δεν έχει συνδεθεί|ΧΩΡΙΣ ΣΥΝΔΕΣΗ|Χωρίς σύνδεση/i.test(String(portalBadge.textContent || ''));
-            accessState.textContent = notPaired ? 'Μετά τη σύνδεση και το πακέτο' : 'Μετά την επιλογή πακέτου'; accessState.dataset.tone = 'muted';
+            const portalNow = (typeof currentPortalStatus !== 'undefined' && currentPortalStatus) || {};
+            const sub = portalNow.subscription || {};
+            const hasPackage = ['care','advanced','complete'].includes(String(sub.plan || '')) && sub.available !== false;
+            accessState.textContent = notPaired ? 'Μετά τη σύνδεση και το πακέτο' : (hasPackage ? 'Μετά την ενεργοποίηση υποστήριξης' : 'Μετά την επιλογή πακέτου'); accessState.dataset.tone = 'muted';
           }
         };
         paintAccess();
