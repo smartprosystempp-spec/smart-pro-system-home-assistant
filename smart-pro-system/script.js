@@ -535,6 +535,14 @@ function renderVNextOverview(status) {
     else if (['starting','up_no_handshake','handshake_stale'].includes(tunnelState)) { externalLabel = 'Ετοιμάζεται'; externalTone = 'attention'; }
     else if (external.entitlement_eligible === true) { externalLabel = 'Αγορασμένο · ετοιμάζεται'; externalTone = 'attention'; }
     spsSetText('serviceExternalUrlState', externalLabel, externalTone);
+    // 3.0.61 (A/A 96 δ/στ): before the Portal connection or a package, every service says the same plain thing.
+    if (!status.connected || (!paidPlan && !standaloneActive)) {
+        const pre = !status.connected ? 'Μετά τη σύνδεση και το πακέτο' : 'Μετά την επιλογή πακέτου';
+        if (String((status.smart_pro_tunnel_runtime || {}).state || '') === 'not_installed' || !status.connected) spsSetText('serviceTunnelRuntime', pre, 'muted');
+        if (backupLabel === 'Δεν έχει ρυθμιστεί') spsSetText('serviceBackupState', pre, 'muted');
+        if (externalLabel === 'Δεν έχει ρυθμιστεί') spsSetText('serviceExternalUrlState', pre, 'muted');
+        if (!status.connected) spsSetText('serviceManagedRuntime', pre, 'muted');
+    }
     if (externalLink) {
         if ((portalPublicReady || registryState === 'active') && external.hostname) {
             externalLink.href = 'https://' + external.hostname;
@@ -2278,6 +2286,9 @@ function setUIPending() {
     function render(choice, chosenAt) {
         const box = $('guardianNamesBox');
         if (!box) return;
+        // 3.0.61 (A/A 96 ε): the choice only matters once the installation is connected to the Portal.
+        const portalState = (typeof currentPortalStatus !== 'undefined' && currentPortalStatus) || {};
+        if (!portalState.connected) { box.hidden = true; setTimeout(load, 20000); return; }
         const ask = choice !== 'yes' && choice !== 'no';
         box.hidden = false;
         $('guardianNamesText').textContent = ask ? TEXT_ASK : (choice === 'yes' ? TEXT_YES : TEXT_NO);

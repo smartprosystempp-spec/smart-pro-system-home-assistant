@@ -361,7 +361,12 @@
           else if (/Έλεγχος/.test(st)) { accessState.textContent = 'Έλεγχος…'; accessState.dataset.tone = 'muted'; }
           // 3.0.59: «Χρειάζεται έλεγχο» only for a real problem; anything else is «not yet available».
           else if (/Απαιτείται|δεν ολοκληρώθηκε|πρέπει να ανακληθεί/.test(st)) { accessState.textContent = 'Χρειάζεται έλεγχο'; accessState.dataset.tone = 'attention'; }
-          else { accessState.textContent = 'Μετά την επιλογή πακέτου'; accessState.dataset.tone = 'muted'; }
+          else {
+            // 3.0.61 (A/A 96 στ): whatever the card says, before the Portal connection it is «after connection and package».
+            const portalBadge = document.getElementById('portalConnectionBadge');
+            const notPaired = portalBadge && /Δεν έχει συνδεθεί|ΧΩΡΙΣ ΣΥΝΔΕΣΗ|Χωρίς σύνδεση/i.test(String(portalBadge.textContent || ''));
+            accessState.textContent = notPaired ? 'Μετά τη σύνδεση και το πακέτο' : 'Μετά την επιλογή πακέτου'; accessState.dataset.tone = 'muted';
+          }
         };
         paintAccess();
         new MutationObserver(paintAccess).observe(adminCard, {attributes:true, childList:true, characterData:true, subtree:true});
