@@ -2613,6 +2613,25 @@ def _managed_backup_file_md5_b64(path):
     return base64.b64encode(digest.digest()).decode('ascii')
 
 
+# 3.0.65: an upload cut off by a restart/freeze stays «uploading» in the saved state. Each process
+# gets its own boot id, so an «uploading» record from an earlier process (or older than 30 minutes)
+# is treated as interrupted and the same signed job may run again instead of being refused forever.
+_SPS_BOOT_ID = secrets.token_hex(8)
+_PRIMARY_UPLOAD_STALE_SECONDS = 1800
+
+
+def _managed_backup_upload_interrupted(existing, now):
+    if not isinstance(existing, dict) or str(existing.get('state') or '').strip().lower() != 'uploading':
+        return False
+    if str(existing.get('boot_id') or '') != _SPS_BOOT_ID:
+        return True
+    try:
+        started = int(existing.get('started_at', 0) or 0)
+    except (TypeError, ValueError):
+        started = 0
+    return started <= 0 or (now - started) > _PRIMARY_UPLOAD_STALE_SECONDS
+
+
 def _managed_backup_execute_presigned_primary_upload(job):
     if not isinstance(job, dict):
         return False
@@ -2687,10 +2706,14 @@ def _managed_backup_execute_presigned_primary_upload(job):
     if not expected or not hmac.compare_digest(expected, signature):
         return False
     existing = state.get('primary_upload') if isinstance(state.get('primary_upload'), dict) else None
+    resumed = False
     if existing and str(existing.get('job_id') or '').strip().lower() == job_id:
-        if str(existing.get('state') or '').strip().lower() in ('uploading','primary_verified'):
+        if _managed_backup_upload_interrupted(existing, now):
+            resumed = True
+            print(f'[BACKUP] Managed Backup presigned upload {job_id} was interrupted (restart); running it again', flush=True)
+        elif str(existing.get('state') or '').strip().lower() in ('uploading','primary_verified'):
             return False
-        if str(existing.get('nonce') or '').strip().lower() == nonce:
+        elif str(existing.get('nonce') or '').strip().lower() == nonce:
             return False
 
     result = {
@@ -2698,6 +2721,7 @@ def _managed_backup_execute_presigned_primary_upload(job):
         'executed_at': 0, 'provider_id': str(job.get('provider_id') or ''), 'bucket': str(job.get('bucket') or ''),
         'object_key': object_key, 'object_version_id': '', 'object_sha256': '', 'object_size': 0,
         'object_lock_mode': 'governance', 'retain_until': retain_until, 'readback_verified': False,
+        'boot_id': _SPS_BOOT_ID, 'started_at': now,
     }
     state['primary_upload'] = result; state['updated_at'] = now; save_managed_backup_agent_state(state)
     transfer_dir = Path('/data/managed_backup_transfer')
@@ -2710,6 +2734,7 @@ def _managed_backup_execute_presigned_primary_upload(job):
             raise RuntimeError(error or 'backup_download_failed')
         content_md5 = _managed_backup_file_md5_b64(temp_path)
         stage = 'presigned_put'
+        object_preexisting = False
         conn = http.client.HTTPSConnection(put_parts['host'], 443, timeout=180, context=ssl.create_default_context())
         try:
             with open(temp_path, 'rb') as body:
@@ -2717,7 +2742,11 @@ def _managed_backup_execute_presigned_primary_upload(job):
                 headers.update({'Content-Length': str(int(download['size'])), 'Content-MD5': content_md5, 'Connection': 'close'})
                 conn.request('PUT', put_parts['target'], body=body, headers=headers)
                 response = conn.getresponse(); response.read(65536)
-                if int(response.status) not in (200, 201):
+                # 3.0.65: 412 on a resumed job = the object was already written before the
+                # interruption (If-None-Match). It is then verified below by HEAD + GET + SHA-256.
+                if int(response.status) == 412 and resumed:
+                    object_preexisting = True
+                elif int(response.status) not in (200, 201):
                     raise RuntimeError(f'presigned_put_http_{int(response.status)}')
         finally:
             conn.close()
@@ -2739,7 +2768,11 @@ def _managed_backup_execute_presigned_primary_upload(job):
         if lock_mode != 'GOVERNANCE':
             raise RuntimeError('object_lock_mode_mismatch')
         retain_epoch = _managed_backup_parse_s3_time(retain_header)
-        if retain_epoch <= 0 or abs(retain_epoch - retain_until) > 300:
+        if object_preexisting:
+            # Written by the interrupted attempt: its own retention date, which must still be in force.
+            if retain_epoch <= int(time.time()):
+                raise RuntimeError('object_lock_retention_mismatch')
+        elif retain_epoch <= 0 or abs(retain_epoch - retain_until) > 300:
             raise RuntimeError('object_lock_retention_mismatch')
         stage = 'presigned_get'
         conn = http.client.HTTPSConnection(get_parts['host'], 443, timeout=180, context=ssl.create_default_context())
