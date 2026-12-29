@@ -373,6 +373,8 @@
         };
         paintAccess();
         new MutationObserver(paintAccess).observe(adminCard, {attributes:true, childList:true, characterData:true, subtree:true});
+        // 3.0.64: repaint when the Portal status arrives (it decides «μετά την ενεργοποίηση» vs «μετά την επιλογή πακέτου»).
+        document.addEventListener('sps:support-time', paintAccess);
       }
       // Status bar in three parts: package | remaining days | Portal.
       const planBox = document.getElementById('compactSubInfo');
