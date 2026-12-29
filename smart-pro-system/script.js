@@ -2110,7 +2110,10 @@ window.onload = async function() {
 
 function openModal() {
     if (!portalServiceAllowed('support_requests')) {
-        showToast('Τα κανονικά αιτήματα υποστήριξης δεν είναι ενεργά για αυτή την εγκατάσταση.');
+        // 3.0.66 (A/A 82 ζ): Care has no support requests — say what to do instead of a dead-end toast.
+        const sub = (currentPortalStatus && currentPortalStatus.subscription) || {};
+        if (String(sub.plan || '') === 'care' && sub.available !== false) { openCareRequestGate(); return; }
+        showToast('Τα αιτήματα υποστήριξης δεν είναι διαθέσιμα αυτή τη στιγμή. Δείτε την κατάσταση του πακέτου στο Smart Pro Portal.');
         return;
     }
     const portalOpen = portalManualOpenCount(currentPortalStatus);
@@ -2148,12 +2151,32 @@ function openSupportTimeGate(supportTime, message) {
     const st = supportTime || {};
     const available = Number(st.available_minutes || 0);
     const minimum = Number(st.minimum_minutes || 30);
+    setSupportGateTexts('Χρειάζεται χρόνος υποστήριξης', 'Προσθέστε χρόνο στο Smart Pro Portal. Μόλις ολοκληρωθεί η πληρωμή, στείλτε το αίτημα και ο τεχνικός θα ξεκινήσει χωρίς αναμονή.', 'Προσθήκη χρόνου ↗');
     const text = document.getElementById('supportTimeText');
     if (text) text.textContent = message || `Διαθέσιμα ${available}′. Για νέο αίτημα χρειάζονται τουλάχιστον ${minimum}′.`;
     const link = document.getElementById('supportTimeTopup');
     const portalUrl = (currentPortalStatus && currentPortalStatus.portal_url) || '';
     const target = st.topup_url || portalUrl;
     if (link) { if (target) { link.href = target; link.style.display = ''; } else { link.style.display = 'none'; } }
+    modal.style.display = 'flex';
+    const closeBtn = document.getElementById('supportTimeClose'); if (closeBtn) closeBtn.focus();
+}
+function setSupportGateTexts(title, note, linkText) {
+    const t = document.getElementById('supportTimeTitle'); if (t) t.textContent = title;
+    const n = document.querySelector('#supportTimeModal .sps-time-gate-note'); if (n) n.textContent = note;
+    const l = document.getElementById('supportTimeTopup'); if (l) l.textContent = linkText;
+}
+// 3.0.66: the same window, for Care — requests belong to Advanced/Complete; Care books a paid appointment.
+function openCareRequestGate() {
+    const modal = document.getElementById('supportTimeModal');
+    const msg = 'Με το Care τα αιτήματα υποστήριξης δεν περιλαμβάνονται.';
+    if (!modal) { showToast(msg + ' Κλείστε ώρα με τεχνικό από το Smart Pro Portal.'); return; }
+    setSupportGateTexts('Αίτημα υποστήριξης', 'Κλείστε ώρα με τεχνικό από το Smart Pro Portal, επί πληρωμή με την έκπτωση του Care. Τα αιτήματα και ο χρόνος υποστήριξης περιλαμβάνονται στα Advanced και Complete.', 'Κλείστε ώρα ↗');
+    const text = document.getElementById('supportTimeText'); if (text) text.textContent = msg;
+    const link = document.getElementById('supportTimeTopup');
+    const folder = document.getElementById('portalFolderLink');
+    const portalUrl = (folder && folder.href) || '';
+    if (link) { if (portalUrl) { link.href = portalUrl; link.style.display = ''; } else { link.style.display = 'none'; } }
     modal.style.display = 'flex';
     const closeBtn = document.getElementById('supportTimeClose'); if (closeBtn) closeBtn.focus();
 }

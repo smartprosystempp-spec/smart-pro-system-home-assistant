@@ -44,7 +44,12 @@
     state.textContent='Έλεγχος κατάστασης…';controls.style.display='none';revokeOpen.style.display='none';input.checked=false;
     try {
       const response=await fetch(url+'status',{credentials:'same-origin',cache:'no-store',redirect:'error'});
-      if (!response.ok) throw Error('readback_failed');
+      if (!response.ok) {
+        // 3.0.66: say why, when the add-on knows it.
+        let bad={};try{bad=await response.json();}catch(_){}
+        if (bad && bad.status==='portal_invalid_url'){current=null;state.textContent='Η Πρόσβαση Smart Pro δίνεται μόνο σε εγκαταστάσεις συνδεδεμένες με το smart-pro-system.gr. Δεν δημιουργήθηκε λογαριασμός.';return;}
+        throw Error('readback_failed');
+      }
       const d=await response.json();
       current=d;paintHistory(d.history);
       state.textContent=labels[d.status]||'Η κατάσταση δεν επιβεβαιώθηκε. Δεν εκτελέστηκε ενέργεια.';
