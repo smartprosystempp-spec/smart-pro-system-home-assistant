@@ -356,7 +356,12 @@
           if (/είναι ενεργή|ενεργοποιήθηκε και τα στοιχεία/.test(st)) { accessState.textContent = 'Ενεργή'; accessState.dataset.tone = 'good'; }
           else if (/δεν έχει ενεργοποιηθεί|ανακλήθηκε/.test(st)) { accessState.textContent = 'Δεν έχει δοθεί'; accessState.dataset.tone = 'muted'; }
           else if (/δίνεται μόνο σε εγκαταστάσεις συνδεδεμένες|Ο έλεγχος δεν είναι διαθέσιμος/.test(st)) { accessState.textContent = 'Μη διαθέσιμη'; accessState.dataset.tone = 'muted'; }
-          else if (/Διαθέσιμο μετά την ενεργοποίηση/.test(st)) { accessState.textContent = 'Μετά την ενεργοποίηση υποστήριξης'; accessState.dataset.tone = 'muted'; }
+          else if (/Διαθέσιμο μετά την ενεργοποίηση/.test(st)) {
+            // 3.0.67 (Α8γ): an ended package is renewed, not «activated».
+            const subNow = ((typeof currentPortalStatus !== 'undefined' && currentPortalStatus) || {}).subscription || {};
+            const svc = String(((subNow.service_access || {}).state) || subNow.status || '').toLowerCase();
+            accessState.textContent = ['expired','suspended'].includes(svc) ? 'Μετά την ανανέωση του πακέτου' : 'Μετά την ενεργοποίηση υποστήριξης'; accessState.dataset.tone = 'muted';
+          }
           // 3.0.59 (Π1 A/A 83 ζ, 84 ν): before pairing it is simply not available yet — not «Χρειάζεται έλεγχο».
           else if (/Συνδέστε πρώτα το Smart Pro System με το Portal/.test(st)) { accessState.textContent = 'Μετά τη σύνδεση και το πακέτο'; accessState.dataset.tone = 'muted'; }
           else if (/Έλεγχος/.test(st)) { accessState.textContent = 'Έλεγχος…'; accessState.dataset.tone = 'muted'; }

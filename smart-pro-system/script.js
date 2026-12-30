@@ -484,6 +484,10 @@ function renderVNextOverview(status) {
     if (String((status.managed_support_runtime || {}).state || '') === 'not_installed' && !(paidPlan && ((subscription.package_entitlements || {}).managed_remote_support === true))) {
         managedRuntime = ['Μετά την επιλογή πακέτου', 'muted'];
     }
+    // 3.0.67 (A/A 114 α): installed and running from an earlier package, but no package now — it does not serve yet.
+    else if (String((status.managed_support_runtime || {}).state || '') === 'running' && status.connected && !(paidPlan && ((subscription.package_entitlements || {}).managed_remote_support === true))) {
+        managedRuntime = ['Εγκατεστημένο · ξεκινά με το πακέτο', 'muted'];
+    }
     const tunnelRuntime = spsTunnelRuntimeLabel(status.smart_pro_tunnel_runtime || {});
     const entitlements = (subscription && subscription.entitlements) || {};
     const packageEntitlements = (subscription && subscription.package_entitlements) || {};

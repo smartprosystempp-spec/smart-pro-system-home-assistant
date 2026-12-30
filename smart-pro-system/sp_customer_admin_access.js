@@ -68,6 +68,12 @@
     const expected=current.operation==='activate'?'ΕΓΚΡΙΝΩ':'ΑΝΑΚΛΗΣΗ';
     if(!input.checked){state.textContent='Επιβεβαιώστε πρώτα την επιλογή σας.';return;}
     busy=true;submit.disabled=true;retry.disabled=true;state.textContent='Έλεγχος έγκρισης και ασφαλής εκτέλεση. Μην επαναλάβετε την ενέργεια.';
+    // 3.0.67: the approval lasts 3 minutes — take a fresh one now, so the first press works even if the window stayed open.
+    try {
+      const fresh=await (await fetch(url+'status',{credentials:'same-origin',cache:'no-store',redirect:'error'})).json();
+      if(fresh && fresh.operation===current.operation && fresh.consent_token){current.consent_token=fresh.consent_token;}
+      else{busy=false;submit.disabled=false;retry.disabled=false;current=null;state.textContent='Η κατάσταση άλλαξε. Δεν εκτελέστηκε ενέργεια.';setTimeout(refresh,800);return;}
+    } catch(_) {}
     const payload={operation:current.operation,consent_token:current.consent_token,confirmation:expected};
     current=null;
     try {

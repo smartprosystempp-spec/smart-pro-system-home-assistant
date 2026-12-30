@@ -1900,8 +1900,12 @@ def external_access_customer_summary():
 def portal_public_status():
     data = load_portal_connection()
     options = load_addon_options()
+    # 3.0.67 (A/A 114 γ): the Portal no longer knows this installation (decommissioned / disconnected):
+    # show it as not connected, so the customer sees the pairing step instead of stale package data.
+    installation_removed = bool(data.get('installation_token')) and str(data.get('last_error_code', '') or '') == 'spp_invalid_token'
     return {
-        'connected': bool(data.get('installation_token')),
+        'connected': bool(data.get('installation_token')) and not installation_removed,
+        'installation_removed': installation_removed,
         'installation_id': data.get('installation_id', ''),
         'installation_name': data.get('installation_name', ''),
         'customer_name': data.get('customer_name', ''),
